@@ -1,0 +1,10 @@
+[package]
+name = "checkpoint_practice"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+checkpoint_core.workspace = true
+checkpoint_ui.workspace = true
+chrono.workspace = true
+gpui-kit.workspace = true

@@ -1,0 +1,11 @@
+[package]
+name = "checkpoint_sources"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+checkpoint_ai.workspace = true
+checkpoint_core.workspace = true
+checkpoint_ui.workspace = true
+gpui-kit.workspace = true

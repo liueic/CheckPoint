@@ -1,0 +1,12 @@
+/target
+.DS_Store
+*.png
+!docs/screenshots/*.png
+
+# Local agent skill caches
+.agents/
+.claude/
+.codebuddy/
+.pi/
+.qoder/
+skills-lock.json

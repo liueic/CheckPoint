@@ -1,0 +1,12 @@
+[package]
+name = "checkpoint_ai"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-channel.workspace = true
+checkpoint_core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true

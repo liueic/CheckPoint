@@ -1,0 +1,24 @@
+[package]
+name = "checkpoint"
+version.workspace = true
+edition.workspace = true
+
+[features]
+default = []
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+anyhow.workspace = true
+checkpoint_ai.workspace = true
+checkpoint_assistant.workspace = true
+checkpoint_core.workspace = true
+checkpoint_practice.workspace = true
+checkpoint_review.workspace = true
+checkpoint_settings.workspace = true
+checkpoint_sources.workspace = true
+checkpoint_ui.workspace = true
+gpui-kit.workspace = true
+
+[dev-dependencies]
+gpui-kit = { version = "1.1.0", features = ["test-support"] }
+tempfile = "3.19"

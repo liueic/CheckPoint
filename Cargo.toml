@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/ui",
+    "crates/ai",
+    "crates/practice",
+    "crates/review",
+    "crates/sources",
+    "crates/assistant",
+    "crates/settings",
+    "crates/app",
+]
+default-members = ["crates/app", "crates/core", "crates/ai"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+gpui-kit = "1.1.0"
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6.0"
+rand = "0.9"
+uuid = { version = "1.16", features = ["v4"] }
+ureq = { version = "3.0", features = ["json"] }
+async-channel = "2.3"
+unpdf = { version = "0.59", default-features = false, features = ["fast-parse", "refine"] }
+undoc = "0.32"
+tantivy = "0.26"
+tantivy-jieba = "0.21"
+sha2 = "0.10"
+
+checkpoint_core = { path = "crates/core" }
+checkpoint_ui = { path = "crates/ui" }
+checkpoint_ai = { path = "crates/ai" }
+checkpoint_practice = { path = "crates/practice" }
+checkpoint_review = { path = "crates/review" }
+checkpoint_sources = { path = "crates/sources" }
+checkpoint_assistant = { path = "crates/assistant" }
+checkpoint_settings = { path = "crates/settings" }

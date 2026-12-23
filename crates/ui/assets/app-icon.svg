@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="bg-cobalt" x1="128" y1="64" x2="896" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4C6EF5"/>
+      <stop offset="48%" stop-color="#3B5BDB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="bg-sheen" x1="180" y1="0" x2="720" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bookmark-body" x1="320" y1="180" x2="704" y2="836" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E7EEFF"/>
+    </linearGradient>
+    <linearGradient id="diamond-core" x1="416" y1="320" x2="608" y2="544" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4C6EF5"/>
+      <stop offset="100%" stop-color="#2B4AC7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Unmasked full-bleed square background layer (macOS applies squircle mask) -->
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#bg-cobalt)"/>
+  <path d="M0 0H1024V420C760 560 320 580 0 460V0Z" fill="url(#bg-sheen)"/>
+
+  <!-- Back layered translucent reference plate -->
+  <rect x="244" y="216" width="536" height="608" rx="92" fill="#FFFFFF" fill-opacity="0.16"/>
+  <rect x="244" y="216" width="536" height="608" rx="92" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="6"/>
+
+  <!-- Primary crisp precision bookmark ribbon -->
+  <path
+    d="M312 184H712C747.346 184 776 212.654 776 248V782.4C776 815.1 739.4 834.5 712.2 816.3L534.3 697.4C520.8 688.4 503.2 688.4 489.7 697.4L311.8 816.3C284.6 834.5 248 815.1 248 782.4V248C248 212.654 276.654 184 312 184Z"
+    fill="url(#bookmark-body)"
+  />
+
+  <!-- Subtle architectural top edge specular highlight -->
+  <path
+    d="M312 192H712C742.9 192 768 217.1 768 248V264H256V248C256 217.1 281.1 192 312 192Z"
+    fill="#FFFFFF"
+    fill-opacity="0.65"
+  />
+
+  <!-- Foreground precision checkpoint diamond -->
+  <path
+    d="M512 288L652 428L512 568L372 428L512 288Z"
+    fill="url(#diamond-core)"
+  />
+  <path
+    d="M512 288L652 428L512 456L372 428L512 288Z"
+    fill="#748FFC"
+    fill-opacity="0.34"
+  />
+
+  <!-- Crisp internal check mark inside checkpoint diamond -->
+  <path
+    d="M454 430L494 470L574 390"
+    stroke="#FFFFFF"
+    stroke-width="34"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
