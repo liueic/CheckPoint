@@ -75,15 +75,8 @@ pub fn embed_texts(
             input: &sanitized,
         };
 
-        let mut response = send_json_with_retry(
-            &url,
-            api_key,
-            &body,
-            None,
-            cancel,
-            None,
-        )
-        .with_context(|| format!("连接 Embedding 接口失败：{url}"))?;
+        let mut response = send_json_with_retry(&url, api_key, &body, None, cancel, None)
+            .with_context(|| format!("连接 Embedding 接口失败：{url}"))?;
 
         let status = response.status().as_u16();
         let raw = response
@@ -92,7 +85,9 @@ pub fn embed_texts(
             .context("读取 Embedding 响应失败")?;
         if status >= 400 {
             let snippet: String = raw.chars().take(280).collect();
-            return Err(anyhow!("Embedding 接口返回错误（HTTP {status}）：{snippet}"));
+            return Err(anyhow!(
+                "Embedding 接口返回错误（HTTP {status}）：{snippet}"
+            ));
         }
 
         let parsed: EmbeddingResponse =
@@ -109,11 +104,7 @@ pub fn embed_texts(
             match expected_dim {
                 None => expected_dim = Some(vec.len()),
                 Some(dim) if dim != vec.len() => {
-                    bail!(
-                        "Embedding 向量维度不一致：期望 {}，实际 {}",
-                        dim,
-                        vec.len()
-                    );
+                    bail!("Embedding 向量维度不一致：期望 {}，实际 {}", dim, vec.len());
                 }
                 Some(_) => {}
             }

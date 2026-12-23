@@ -11,7 +11,9 @@ use gpui_kit::component::{
     scroll::ScrollableElement as _,
     v_flex,
 };
-use gpui_kit::{AppContext as _, Context, Focusable as _, ParentElement as _, Styled as _, Window, div, rems};
+use gpui_kit::{
+    AppContext as _, Context, Focusable as _, ParentElement as _, Styled as _, Window, div, rems,
+};
 
 impl CheckpointApp {
     pub(crate) fn open_new_workspace_dialog(
@@ -19,9 +21,8 @@ impl CheckpointApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder("例如：毛概、分子生物学、数据结构")
-        });
+        let input = cx
+            .new(|cx| InputState::new(window, cx).placeholder("例如：毛概、分子生物学、数据结构"));
         let fh = input.read(cx).focus_handle(cx);
         let entity = cx.entity().clone();
         let sub = cx.subscribe_in(&input, window, {
@@ -176,7 +177,9 @@ impl CheckpointApp {
                                                     cx.notify();
                                                 }
                                                 Err(err) => window.push_notification(
-                                                    Notification::error(format!("重命名失败：{err}")),
+                                                    Notification::error(format!(
+                                                        "重命名失败：{err}"
+                                                    )),
                                                     cx,
                                                 ),
                                             }
@@ -265,7 +268,11 @@ impl CheckpointApp {
                 .cancel_text("取消")
                 .on_ok(move |_, window, cx| {
                     entity.update(cx, |this, cx| {
-                        if this.store.delete_bank_in_workspace(&ws_id, &bank_id).is_ok() {
+                        if this
+                            .store
+                            .delete_bank_in_workspace(&ws_id, &bank_id)
+                            .is_ok()
+                        {
                             this.refresh_workspace_registry();
                             this.invalidate_exam_pool(cx);
                             if this
@@ -349,23 +356,23 @@ impl CheckpointApp {
             let bank_id = bank_id.clone();
             alert
                 .title(format!("清空「{bank_name}」的学习进度？"))
-                .description("将重置该题库的刷题记录、FSRS 复习排期、错题本和收藏，题库原题本身不会被删除。")
+                .description(
+                    "将重置该题库的刷题记录、FSRS 复习排期、错题本和收藏，题库原题本身不会被删除。",
+                )
                 .confirm()
                 .ok_text("清空进度")
                 .ok_variant(ButtonVariant::Danger)
                 .cancel_text("取消")
                 .on_ok(move |_, window, cx| {
                     entity.update(cx, |this, cx| {
-                        if let Ok(fresh) =
-                            this.store.reset_bank_progress_in_workspace(&ws_id, &bank_id)
+                        if let Ok(fresh) = this
+                            .store
+                            .reset_bank_progress_in_workspace(&ws_id, &bank_id)
                         {
                             this.active_progress = fresh;
                             this.recompute_cached_stats();
                             this.push_workspace_and_bank_to_children(cx);
-                            window.push_notification(
-                                Notification::info("已清空当前题库进度"),
-                                cx,
-                            );
+                            window.push_notification(Notification::info("已清空当前题库进度"), cx);
                             cx.notify();
                         }
                     });

@@ -316,9 +316,9 @@ impl AssistantView {
 
     fn notify_stream_throttled(&mut self, cx: &mut Context<Self>) {
         let now = Instant::now();
-        let should_notify_now = self.last_stream_notify.is_none_or(|prev| {
-            now.saturating_duration_since(prev) >= STREAM_THROTTLE_INTERVAL
-        });
+        let should_notify_now = self
+            .last_stream_notify
+            .is_none_or(|prev| now.saturating_duration_since(prev) >= STREAM_THROTTLE_INTERVAL);
         if should_notify_now {
             self.last_stream_notify = Some(now);
             self._flush_task = None;
@@ -373,10 +373,8 @@ impl AssistantView {
                         if legacy.is_empty() {
                             return None;
                         }
-                        let updated_at = legacy
-                            .last()
-                            .map(|m| m.created_at)
-                            .unwrap_or_else(Utc::now);
+                        let updated_at =
+                            legacy.last().map(|m| m.created_at).unwrap_or_else(Utc::now);
                         Some(ChatThread {
                             id: thread_id.clone(),
                             workspace_id: ws_id.clone(),
@@ -495,9 +493,11 @@ impl AssistantView {
         self.stop_streaming(cx);
         self.clear_transient_state();
 
-        if let (Some(store), Some(ws_id), Some(tid)) =
-            (&self.store, &self.workspace_id, self.active_thread_id.clone())
-        {
+        if let (Some(store), Some(ws_id), Some(tid)) = (
+            &self.store,
+            &self.workspace_id,
+            self.active_thread_id.clone(),
+        ) {
             let _ = store.delete_chat_thread(ws_id, &tid);
             self.workspace_threads.retain(|t| t.id != tid);
         }
@@ -585,8 +585,7 @@ impl AssistantView {
             let partial_content = std::mem::take(&mut self.streaming_buffer);
             let partial_reasoning = std::mem::take(&mut self.streaming_reasoning);
             if !partial_content.trim().is_empty() || !partial_reasoning.trim().is_empty() {
-                let reasoning =
-                    (!partial_reasoning.trim().is_empty()).then_some(partial_reasoning);
+                let reasoning = (!partial_reasoning.trim().is_empty()).then_some(partial_reasoning);
                 self.commit_assistant_message(partial_content, reasoning, Vec::new());
             }
             self.sync_scroller_count(false, cx);
@@ -650,7 +649,8 @@ impl AssistantView {
         self.show_unreferenced_citations = false;
         self.last_truncated_msg_id = None;
 
-        self.messages.push(AiChatMessage::new(AiRole::User, prompt.clone()));
+        self.messages
+            .push(AiChatMessage::new(AiRole::User, prompt.clone()));
         self.persist_active_thread();
 
         self.stream_seq = self.stream_seq.wrapping_add(1);
@@ -819,8 +819,8 @@ impl AssistantView {
 
                                 let content = std::mem::take(&mut view.streaming_buffer);
                                 let reasoning_raw = std::mem::take(&mut view.streaming_reasoning);
-                                let reasoning = (!reasoning_raw.trim().is_empty())
-                                    .then_some(reasoning_raw);
+                                let reasoning =
+                                    (!reasoning_raw.trim().is_empty()).then_some(reasoning_raw);
 
                                 if !content.trim().is_empty() || reasoning.is_some() {
                                     let msg_id = view.commit_assistant_message(
@@ -889,8 +889,7 @@ impl AssistantView {
                     let content = std::mem::take(&mut view.streaming_buffer);
                     let reasoning_raw = std::mem::take(&mut view.streaming_reasoning);
                     if !content.trim().is_empty() || !reasoning_raw.trim().is_empty() {
-                        let reasoning =
-                            (!reasoning_raw.trim().is_empty()).then_some(reasoning_raw);
+                        let reasoning = (!reasoning_raw.trim().is_empty()).then_some(reasoning_raw);
                         view.commit_assistant_message(content, reasoning, Vec::new());
                     }
                     view.sync_scroller_count(false, cx);
@@ -1027,8 +1026,7 @@ impl AssistantView {
             let reasoning_expanded = state.expanded_reasoning.contains(&msg.id);
             let is_copied = state.copied_msg_id.as_deref() == Some(msg.id.as_str());
             let is_truncated = state.last_truncated_msg_id.as_deref() == Some(msg.id.as_str());
-            let unreferenced = if state.last_unreferenced_msg_id.as_deref()
-                == Some(msg.id.as_str())
+            let unreferenced = if state.last_unreferenced_msg_id.as_deref() == Some(msg.id.as_str())
                 && !state.last_unreferenced_citations.is_empty()
             {
                 Some((
@@ -1150,12 +1148,7 @@ fn render_message_row(
             let weak_for_continue = view.downgrade();
             let weak_for_unref = view.downgrade();
 
-            let mut card = v_flex()
-                .w_full()
-                .min_w_0()
-                .py_1()
-                .gap_2()
-                .text_sm();
+            let mut card = v_flex().w_full().min_w_0().py_1().gap_2().text_sm();
 
             // Collapsible DeepSeek / thinking model reasoning disclosure block.
             if let Some(reasoning) = reasoning_opt {
@@ -1304,12 +1297,8 @@ fn render_message_row(
                     ),
                 );
                 if expanded {
-                    unref_box = unref_box.child(render_citation_pills(
-                        view,
-                        &msg_id,
-                        "unref",
-                        &unref_list,
-                    ));
+                    unref_box =
+                        unref_box.child(render_citation_pills(view, &msg_id, "unref", &unref_list));
                 }
                 card = card.child(unref_box);
             }
@@ -1472,12 +1461,7 @@ fn render_streaming_row(
     let has_reasoning = !reasoning.trim().is_empty();
     let has_content = !buffer.trim().is_empty();
 
-    let mut card = v_flex()
-        .w_full()
-        .min_w_0()
-        .py_1()
-        .gap_2()
-        .text_sm();
+    let mut card = v_flex().w_full().min_w_0().py_1().gap_2().text_sm();
 
     if !has_content && !has_reasoning {
         card = card.child(
@@ -1681,7 +1665,9 @@ impl Render for AssistantView {
                                 .collect();
 
                             if !notebook_threads.is_empty() {
-                                menu = menu.separator().item(PopupMenuItem::label("学科笔记本对话"));
+                                menu = menu
+                                    .separator()
+                                    .item(PopupMenuItem::label("学科笔记本对话"));
                                 for thread in notebook_threads {
                                     let tid = thread.id.clone();
                                     let is_active = active_tid.as_deref() == Some(tid.as_str());
@@ -2045,10 +2031,8 @@ mod tests {
         let ws = store.create_workspace("数据结构", "").expect("create ws");
 
         // Pre-populate a workspace notebook thread with citations & reasoning.
-        let mut assistant_msg = AiChatMessage::new(
-            AiRole::Assistant,
-            "二叉搜索树的中序遍历为递增序列 [S1]。",
-        );
+        let mut assistant_msg =
+            AiChatMessage::new(AiRole::Assistant, "二叉搜索树的中序遍历为递增序列 [S1]。");
         assistant_msg.reasoning = Some("先回忆 BST 的大小性质，再验证左-根-右访问顺序。".into());
         assistant_msg.citations = vec![CitationRecord {
             label: "S1".into(),
@@ -2110,7 +2094,8 @@ mod tests {
                     },
                     cx,
                     move |window, cx| {
-                        let entity = cx.new(|cx| AssistantView::new(AiConfig::default(), window, cx));
+                        let entity =
+                            cx.new(|cx| AssistantView::new(AiConfig::default(), window, cx));
                         cx.subscribe(&entity, move |_, ev: &AssistantEvent, _| {
                             events_sub.borrow_mut().push(ev.clone());
                         })

@@ -14,9 +14,7 @@ pub use web_search::{WebSearchResult, format_web_results_context, run_web_search
 
 use anyhow::{Context, Result, anyhow};
 use async_channel::{Receiver, Sender};
-use checkpoint_core::{
-    AiChatMessage, AiConfig, AiRole, Question, RetrievedChunk, WebSearchConfig,
-};
+use checkpoint_core::{AiChatMessage, AiConfig, AiRole, Question, RetrievedChunk, WebSearchConfig};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader};
@@ -349,10 +347,7 @@ pub fn general_quick_prompts() -> &'static [(&'static str, &'static str)] {
             "易混对比",
             "请找出本学科资料中最容易混淆的概念，并用简洁表格对比它们的区别。",
         ),
-        (
-            "复习提纲",
-            "请按逻辑顺序帮我梳理一份考前速记复习提纲。",
-        ),
+        ("复习提纲", "请按逻辑顺序帮我梳理一份考前速记复习提纲。"),
     ]
 }
 
@@ -540,9 +535,9 @@ fn parse_citation_bracket_inner(inner: &str) -> Option<Vec<String>> {
         return None;
     }
     let mut parsed = Vec::new();
-    for raw_token in trimmed.split(|c: char| {
-        matches!(c, ',' | '，' | '、' | ';' | '；') || c.is_whitespace()
-    }) {
+    for raw_token in
+        trimmed.split(|c: char| matches!(c, ',' | '，' | '、' | ';' | '；') || c.is_whitespace())
+    {
         let token = raw_token.trim();
         if token.is_empty() {
             continue;
@@ -582,7 +577,9 @@ pub fn split_citations_by_usage(
     let cited_labels = extract_cited_labels(response_text);
     let mut label_to_idx: HashMap<String, usize> = HashMap::with_capacity(candidates.len());
     for (idx, c) in candidates.iter().enumerate() {
-        label_to_idx.entry(c.label.to_ascii_uppercase()).or_insert(idx);
+        label_to_idx
+            .entry(c.label.to_ascii_uppercase())
+            .or_insert(idx);
     }
 
     let mut used = vec![false; candidates.len()];
@@ -663,7 +660,9 @@ fn run_stream_request(
     cancel_flag: &AtomicBool,
 ) -> Result<()> {
     if !config.is_configured() {
-        return Err(anyhow!("请先在「设置」中配置 AI 接口地址（Base URL）和模型名称"));
+        return Err(anyhow!(
+            "请先在「设置」中配置 AI 接口地址（Base URL）和模型名称"
+        ));
     }
 
     let mut grounding_blocks = Vec::new();
@@ -1029,12 +1028,14 @@ mod tests {
         assert_eq!(delta.reasoning_content.as_deref(), Some("先分析左子树"));
         assert_eq!(delta.content.as_deref(), Some("答案是 B"));
 
-        let alt_reasoning = r#"{"choices":[{"delta":{"reasoning":"使用 reasoning 字段","content":"OK"}}]}"#;
+        let alt_reasoning =
+            r#"{"choices":[{"delta":{"reasoning":"使用 reasoning 字段","content":"OK"}}]}"#;
         let parsed_alt: StreamChunk = serde_json::from_str(alt_reasoning).unwrap();
         let alt_delta = parsed_alt.choices[0].delta.as_ref().unwrap();
         assert_eq!(alt_delta.reasoning.as_deref(), Some("使用 reasoning 字段"));
 
-        let err_payload = r#"{"error":{"message":"rate limit exceeded","type":"rate_limit_error","code":"429"}}"#;
+        let err_payload =
+            r#"{"error":{"message":"rate limit exceeded","type":"rate_limit_error","code":"429"}}"#;
         let parsed_err: StreamChunk = serde_json::from_str(err_payload).unwrap();
         assert!(parsed_err.error.is_some());
         assert!(

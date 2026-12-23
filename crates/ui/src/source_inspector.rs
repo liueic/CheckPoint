@@ -377,14 +377,9 @@ impl Render for SourceInspectorView {
                                     .text_color(theme.foreground)
                                     .child(source_title),
                             )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(theme.muted_foreground)
-                                    .child(format!(
-                                        "{kind_label} · {chunk_count} 个片段 · {char_count} 字"
-                                    )),
-                            ),
+                            .child(div().text_xs().text_color(theme.muted_foreground).child(
+                                format!("{kind_label} · {chunk_count} 个片段 · {char_count} 字"),
+                            )),
                     ),
             )
             .when_some(orig_path, |el, path| {
@@ -409,18 +404,13 @@ impl Render for SourceInspectorView {
                 .size_full()
                 .bg(theme.background)
                 .child(header)
-                .child(
-                    div()
-                        .flex_1()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(EmptyStateView::new(
-                            CheckpointIllustration::EmptySources,
-                            "该资料没有可阅读文本片段",
-                            "可能为纯图片扫描件或空文档。",
-                        )),
-                )
+                .child(div().flex_1().flex().items_center().justify_center().child(
+                    EmptyStateView::new(
+                        CheckpointIllustration::EmptySources,
+                        "该资料没有可阅读文本片段",
+                        "可能为纯图片扫描件或空文档。",
+                    ),
+                ))
                 .into_any_element();
         }
 

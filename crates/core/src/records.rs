@@ -55,7 +55,9 @@ impl QuestionProgress {
         if is_correct {
             self.correct_count += 1;
             self.consecutive_correct += 1;
-            if self.in_wrong_book && mastery_streak > 0 && self.consecutive_correct >= mastery_streak
+            if self.in_wrong_book
+                && mastery_streak > 0
+                && self.consecutive_correct >= mastery_streak
             {
                 self.in_wrong_book = false;
             }

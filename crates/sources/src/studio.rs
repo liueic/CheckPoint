@@ -119,7 +119,11 @@ impl StudioState {
         self.saving = false;
     }
 
-    pub(crate) fn flush_pending_inputs(&mut self, window: &mut Window, cx: &mut Context<SourcesView>) {
+    pub(crate) fn flush_pending_inputs(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<SourcesView>,
+    ) {
         if let Some(topic) = self.pending_topic.take() {
             self.topic_input
                 .update(cx, |state, cx| state.set_value(topic, window, cx));
@@ -174,8 +178,7 @@ impl SourcesView {
             return;
         };
         if !self.ai_config.is_configured() {
-            self.studio.error =
-                Some("请先在「设置」中配置 AI 接口地址与模型名称。".to_string());
+            self.studio.error = Some("请先在「设置」中配置 AI 接口地址与模型名称。".to_string());
             cx.notify();
             return;
         }
@@ -191,9 +194,8 @@ impl SourcesView {
             return;
         }
         if use_web && !self.web_config.is_configured() {
-            self.studio.error = Some(
-                "已开启联网搜索，但尚未在「设置 → 联网搜索」中配置接口。".to_string(),
-            );
+            self.studio.error =
+                Some("已开启联网搜索，但尚未在「设置 → 联网搜索」中配置接口。".to_string());
             cx.notify();
             return;
         }
@@ -205,8 +207,7 @@ impl SourcesView {
             .cloned()
             .collect();
         if topic.is_empty() && (!use_sources || enabled_sources.is_empty()) && !use_web {
-            self.studio.error =
-                Some("请输入出题考点，或先导入并勾选本学科学习资料。".to_string());
+            self.studio.error = Some("请输入出题考点，或先导入并勾选本学科学习资料。".to_string());
             cx.notify();
             return;
         }
@@ -262,9 +263,14 @@ impl SourcesView {
                                 let query_vec = if emb_cfg.is_configured(&ai_cfg)
                                     && store.embedding_model_matches(&ws_id, &emb_cfg.model)
                                 {
-                                    embed_texts(&emb_cfg, &ai_cfg, std::slice::from_ref(&topic), None)
-                                        .ok()
-                                        .and_then(|mut v| v.pop())
+                                    embed_texts(
+                                        &emb_cfg,
+                                        &ai_cfg,
+                                        std::slice::from_ref(&topic),
+                                        None,
+                                    )
+                                    .ok()
+                                    .and_then(|mut v| v.pop())
                                 } else {
                                     None
                                 };
@@ -357,7 +363,14 @@ impl SourcesView {
                         QuizGenEvent::DraftReady(draft) => {
                             let count = draft.questions.len();
                             view.studio.selected_draft_indices = (0..count).collect();
-                            if view.studio.bank_name_input.read(cx).value().trim().is_empty() {
+                            if view
+                                .studio
+                                .bank_name_input
+                                .read(cx)
+                                .value()
+                                .trim()
+                                .is_empty()
+                            {
                                 view.studio.pending_bank_name = Some(draft.suggested_title.clone());
                             }
                             view.studio.stage = StudioStage::Review(draft);
@@ -741,12 +754,7 @@ impl SourcesView {
                 .border_1()
                 .border_color(theme.danger.alpha(0.45))
                 .bg(theme.danger.alpha(0.08))
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(theme.danger)
-                        .child(err),
-                )
+                .child(div().text_xs().text_color(theme.danger).child(err))
                 .child(
                     h_flex().justify_end().child(
                         Button::new("gen-open-settings")
@@ -814,24 +822,34 @@ impl SourcesView {
                     .child(
                         v_flex()
                             .gap_1p5()
-                            .child(stepper("gen-s", "单选题", self.studio.single_count, |v, d| {
-                                v.studio.single_count =
-                                    (v.studio.single_count as isize + d).clamp(0, 30) as usize;
-                            }))
+                            .child(stepper(
+                                "gen-s",
+                                "单选题",
+                                self.studio.single_count,
+                                |v, d| {
+                                    v.studio.single_count =
+                                        (v.studio.single_count as isize + d).clamp(0, 30) as usize;
+                                },
+                            ))
                             .child(stepper(
                                 "gen-m",
                                 "多选题",
                                 self.studio.multiple_count,
                                 |v, d| {
-                                    v.studio.multiple_count =
-                                        (v.studio.multiple_count as isize + d).clamp(0, 30)
-                                            as usize;
+                                    v.studio.multiple_count = (v.studio.multiple_count as isize + d)
+                                        .clamp(0, 30)
+                                        as usize;
                                 },
                             ))
-                            .child(stepper("gen-j", "判断题", self.studio.judge_count, |v, d| {
-                                v.studio.judge_count =
-                                    (v.studio.judge_count as isize + d).clamp(0, 30) as usize;
-                            }))
+                            .child(stepper(
+                                "gen-j",
+                                "判断题",
+                                self.studio.judge_count,
+                                |v, d| {
+                                    v.studio.judge_count =
+                                        (v.studio.judge_count as isize + d).clamp(0, 30) as usize;
+                                },
+                            ))
                             .child(stepper(
                                 "gen-fb",
                                 "填空题",
@@ -864,22 +882,24 @@ impl SourcesView {
                             .text_color(theme.muted_foreground)
                             .child("目标难度"),
                     )
-                    .child(h_flex().gap_1p5().children(["基础", "中等", "进阶"].into_iter().map(
-                        |diff| {
-                            let active = self.studio.difficulty == diff;
-                            Button::new(SharedString::from(format!("gen-diff-{diff}")))
-                                .small()
-                                .outline()
-                                .selected(active)
-                                .aria_selected(active)
-                                .label(diff)
-                                .disabled(is_running)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.studio.difficulty = diff.to_string();
-                                    cx.notify();
-                                }))
-                        },
-                    ))),
+                    .child(
+                        h_flex()
+                            .gap_1p5()
+                            .children(["基础", "中等", "进阶"].into_iter().map(|diff| {
+                                let active = self.studio.difficulty == diff;
+                                Button::new(SharedString::from(format!("gen-diff-{diff}")))
+                                    .small()
+                                    .outline()
+                                    .selected(active)
+                                    .aria_selected(active)
+                                    .label(diff)
+                                    .disabled(is_running)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.studio.difficulty = diff.to_string();
+                                        cx.notify();
+                                    }))
+                            })),
+                    ),
             )
             .child(
                 v_flex()
@@ -1345,19 +1365,20 @@ impl SourcesView {
                                 for bank in &banks_for_menu {
                                     let bid = bank.id.clone();
                                     let entity = entity_for_menu.clone();
-                                    menu = menu.item(
-                                        PopupMenuItem::new(format!(
-                                            "{}（{} 题）",
-                                            bank.name, bank.question_count
-                                        ))
-                                        .icon(LucideIcon::BookOpen)
-                                        .on_click(move |_, _, cx| {
-                                            let bid = bid.clone();
-                                            entity.update(cx, |view, cx| {
-                                                view.commit_draft_append_to_bank(bid, cx);
-                                            });
-                                        }),
-                                    );
+                                    menu =
+                                        menu.item(
+                                            PopupMenuItem::new(format!(
+                                                "{}（{} 题）",
+                                                bank.name, bank.question_count
+                                            ))
+                                            .icon(LucideIcon::BookOpen)
+                                            .on_click(move |_, _, cx| {
+                                                let bid = bid.clone();
+                                                entity.update(cx, |view, cx| {
+                                                    view.commit_draft_append_to_bank(bid, cx);
+                                                });
+                                            }),
+                                        );
                                 }
                                 menu
                             }),
@@ -1376,7 +1397,11 @@ impl SourcesView {
     }
 }
 
-fn collect_existing_stems(store: &checkpoint_core::LocalStore, ws_id: &str, max_stems: usize) -> Vec<String> {
+fn collect_existing_stems(
+    store: &checkpoint_core::LocalStore,
+    ws_id: &str,
+    max_stems: usize,
+) -> Vec<String> {
     let mut stems = Vec::new();
     let Ok(banks) = store.list_banks_in_workspace(ws_id) else {
         return stems;

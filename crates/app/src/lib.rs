@@ -257,7 +257,10 @@ impl CheckpointApp {
                 .as_deref()
                 .filter(|id| list.iter().any(|b| b.id == *id))
                 .or_else(|| list.first().map(|b| b.id.as_str()))?;
-            store.load_bank_in_workspace(&ws.id, target_id).ok().map(Arc::new)
+            store
+                .load_bank_in_workspace(&ws.id, target_id)
+                .ok()
+                .map(Arc::new)
         });
 
         let active_progress = match (&initial_ws, &active_bank) {
@@ -297,12 +300,7 @@ impl CheckpointApp {
         });
         let source_inspector = cx.new(SourceInspectorView::new);
         let settings_view = cx.new(|cx| {
-            SettingsView::new(
-                settings.clone(),
-                store.root_dir().to_path_buf(),
-                window,
-                cx,
-            )
+            SettingsView::new(settings.clone(), store.root_dir().to_path_buf(), window, cx)
         });
         let resizable_state = cx.new(|_| ResizableState::default());
 
@@ -566,7 +564,10 @@ impl CheckpointApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        match self.store.import_bank_file_into_workspace(ws_id, path, None) {
+        match self
+            .store
+            .import_bank_file_into_workspace(ws_id, path, None)
+        {
             Ok(bank) => {
                 let name = bank.meta.name.clone();
                 let count = bank.questions.len();
@@ -950,8 +951,7 @@ impl CheckpointApp {
         // all workspace banks into a combined exam pool. The full pool loads lazily on
         // background_spawn when entering MockExam.
         if let Some(ws) = &self.active_workspace {
-            if self.exam_pool_dirty || self.exam_pool_loaded_ws.as_deref() != Some(ws.id.as_str())
-            {
+            if self.exam_pool_dirty || self.exam_pool_loaded_ws.as_deref() != Some(ws.id.as_str()) {
                 let ws_name = ws.name.clone();
                 let history = self.store.load_workspace_exam_history(&ws.id);
                 self.practice_view.update(cx, |v, cx| {
@@ -1026,14 +1026,7 @@ impl CheckpointApp {
                     view.exam_pool_dirty = false;
                     view.exam_pool_loaded_ws = Some(loaded_ws_id);
                     view.practice_view.update(cx, |v, cx| {
-                        v.set_workspace_exam_data(
-                            Some(ws_name),
-                            banks,
-                            pool,
-                            origins,
-                            history,
-                            cx,
-                        );
+                        v.set_workspace_exam_data(Some(ws_name), banks, pool, origins, history, cx);
                     });
                     cx.notify();
                 }
@@ -1098,8 +1091,9 @@ impl CheckpointApp {
         self.settings.practice.font_size = clamped;
         let _ = self.store.save_settings(&self.settings);
         apply_app_theme(&self.settings, window, cx);
-        self.settings_view
-            .update(cx, |v, cx| v.sync_settings(self.settings.clone(), window, cx));
+        self.settings_view.update(cx, |v, cx| {
+            v.sync_settings(self.settings.clone(), window, cx)
+        });
         cx.notify();
     }
 
@@ -1287,16 +1281,12 @@ impl CheckpointApp {
                     result.score_rate() * 100.0
                 );
                 let fallback_bank = self.active_bank.as_ref().map(|b| b.meta.id.as_str());
-                let _ = self.store.record_workspace_exam_result(
-                    &ws_id,
-                    fallback_bank,
-                    result,
-                    streak,
-                );
+                let _ =
+                    self.store
+                        .record_workspace_exam_result(&ws_id, fallback_bank, result, streak);
                 if let Some(b) = &self.active_bank {
-                    self.active_progress = self
-                        .store
-                        .load_progress_in_workspace(&ws_id, &b.meta.id);
+                    self.active_progress =
+                        self.store.load_progress_in_workspace(&ws_id, &b.meta.id);
                 }
                 self.recompute_cached_stats();
                 self.sync_progress_to_children(cx);
@@ -1305,15 +1295,18 @@ impl CheckpointApp {
                 cx.notify();
             }
             PracticeEvent::ToggleFavorite(qid) => {
-                if let Ok(fav) = self.store.toggle_favorite_in_workspace(
-                    &ws_id,
-                    &mut self.active_progress,
-                    &qid,
-                ) {
+                if let Ok(fav) =
+                    self.store
+                        .toggle_favorite_in_workspace(&ws_id, &mut self.active_progress, &qid)
+                {
                     self.recompute_cached_stats();
                     self.sync_progress_to_children(cx);
                     window.push_notification(
-                        Notification::info(if fav { "已加入收藏" } else { "已取消收藏" }),
+                        Notification::info(if fav {
+                            "已加入收藏"
+                        } else {
+                            "已取消收藏"
+                        }),
                         cx,
                     );
                     cx.notify();
@@ -1373,15 +1366,17 @@ impl CheckpointApp {
         match event {
             ReviewEvent::PracticeSpacedReview => {
                 self.active_nav = NavSection::Practice;
-                self.practice_view
-                    .update(cx, |v, cx| v.start_mode(PracticeMode::SpacedReview, None, cx));
+                self.practice_view.update(cx, |v, cx| {
+                    v.start_mode(PracticeMode::SpacedReview, None, cx)
+                });
                 self.focus_practice(window, cx);
                 cx.notify();
             }
             ReviewEvent::PracticeWrongBook => {
                 self.active_nav = NavSection::Practice;
-                self.practice_view
-                    .update(cx, |v, cx| v.start_mode(PracticeMode::WrongReview, None, cx));
+                self.practice_view.update(cx, |v, cx| {
+                    v.start_mode(PracticeMode::WrongReview, None, cx)
+                });
                 self.focus_practice(window, cx);
                 cx.notify();
             }
@@ -1394,8 +1389,9 @@ impl CheckpointApp {
             }
             ReviewEvent::PracticeChapter(ch) => {
                 self.active_nav = NavSection::Practice;
-                self.practice_view
-                    .update(cx, |v, cx| v.start_mode(PracticeMode::Chapter(ch), None, cx));
+                self.practice_view.update(cx, |v, cx| {
+                    v.start_mode(PracticeMode::Chapter(ch), None, cx)
+                });
                 self.focus_practice(window, cx);
                 cx.notify();
             }
@@ -1586,8 +1582,9 @@ impl CheckpointApp {
                     context.chars().take(80).collect()
                 };
                 self.navigate_to(NavSection::Notebook, window, cx);
-                self.sources_view
-                    .update(cx, |v, cx| v.open_generator_with_context(resolved_topic, cx));
+                self.sources_view.update(cx, |v, cx| {
+                    v.open_generator_with_context(resolved_topic, cx)
+                });
                 cx.notify();
             }
             AssistantEvent::OpenSettings => {
@@ -1675,10 +1672,8 @@ impl CheckpointApp {
             SettingsEvent::RebuildWorkspaceEmbeddings => {
                 self.sources_view
                     .update(cx, |v, cx| v.rebuild_embeddings(cx));
-                window.push_notification(
-                    Notification::info("已开始重建当前学科的语义向量索引…"),
-                    cx,
-                );
+                window
+                    .push_notification(Notification::info("已开始重建当前学科的语义向量索引…"), cx);
             }
             SettingsEvent::ExportBackup { include_secrets } => {
                 let store = self.store.clone();
@@ -1846,8 +1841,9 @@ impl CheckpointApp {
         };
         let _ = self.store.save_settings(&self.settings);
         apply_app_theme(&self.settings, window, cx);
-        self.settings_view
-            .update(cx, |v, cx| v.sync_settings(self.settings.clone(), window, cx));
+        self.settings_view.update(cx, |v, cx| {
+            v.sync_settings(self.settings.clone(), window, cx)
+        });
         cx.notify();
     }
 
@@ -2054,7 +2050,10 @@ impl CheckpointApp {
         let mut changed = false;
         if self.sidebar_visible {
             let raw = f32::from(sizes[0]).clamp(sidebar_min, sidebar_max) / scale;
-            let clamped = raw.clamp(SIDEBAR_MIN_REM * DEFAULT_FONT_SIZE, SIDEBAR_MAX_REM * DEFAULT_FONT_SIZE);
+            let clamped = raw.clamp(
+                SIDEBAR_MIN_REM * DEFAULT_FONT_SIZE,
+                SIDEBAR_MAX_REM * DEFAULT_FONT_SIZE,
+            );
             if (self.settings.layout.sidebar_width - clamped).abs() >= 2.0 {
                 self.settings.layout.sidebar_width = clamped;
                 changed = true;
@@ -2062,7 +2061,10 @@ impl CheckpointApp {
         }
         if self.right_drawer.is_some() {
             let raw = f32::from(sizes[2]).clamp(drawer_min, drawer_max) / scale;
-            let clamped = raw.clamp(DRAWER_MIN_REM * DEFAULT_FONT_SIZE, DRAWER_MAX_REM * DEFAULT_FONT_SIZE);
+            let clamped = raw.clamp(
+                DRAWER_MIN_REM * DEFAULT_FONT_SIZE,
+                DRAWER_MAX_REM * DEFAULT_FONT_SIZE,
+            );
             if (self.settings.layout.right_drawer_width - clamped).abs() >= 2.0 {
                 self.settings.layout.right_drawer_width = clamped;
                 changed = true;
@@ -2075,7 +2077,10 @@ impl CheckpointApp {
 }
 
 fn apply_app_theme(settings: &AppSettings, window: &mut Window, cx: &mut App) {
-    let font_size = settings.practice.font_size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
+    let font_size = settings
+        .practice
+        .font_size
+        .clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
     apply_checkpoint_theme_preference(settings.theme, font_size, window, cx);
     Theme::update(cx, |theme| {
         theme.notification.margins.bottom = px(font_size * 4.2);
@@ -2252,13 +2257,13 @@ impl Render for CheckpointApp {
 
         let sidebar_min = SIDEBAR_MIN_REM * rem_px;
         let sidebar_max = SIDEBAR_MAX_REM * rem_px;
-        let sidebar_w = (self.settings.layout.sidebar_width * zoom_scale)
-            .clamp(sidebar_min, sidebar_max);
+        let sidebar_w =
+            (self.settings.layout.sidebar_width * zoom_scale).clamp(sidebar_min, sidebar_max);
 
         let drawer_min = DRAWER_MIN_REM * rem_px;
         let drawer_max = DRAWER_MAX_REM * rem_px;
-        let drawer_w = (self.settings.layout.right_drawer_width * zoom_scale)
-            .clamp(drawer_min, drawer_max);
+        let drawer_w =
+            (self.settings.layout.right_drawer_width * zoom_scale).clamp(drawer_min, drawer_max);
 
         let sidebar_el = if self.sidebar_visible {
             self.render_sidebar(window, cx).into_any_element()

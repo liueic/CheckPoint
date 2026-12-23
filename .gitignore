@@ -2,6 +2,7 @@
 .DS_Store
 *.png
 !docs/screenshots/*.png
+!docs/assets/*.png
 
 # Local agent skill caches
 .agents/

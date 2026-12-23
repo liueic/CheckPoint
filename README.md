@@ -1,12 +1,16 @@
 <div align="center">
 
-<img src="crates/ui/assets/app-icon.svg" width="88" height="88" alt="Checkpoint Icon" />
+<img src="docs/assets/app-icon-rounded.png" width="112" height="112" alt="Checkpoint App Icon" />
 
 # Checkpoint
 
 **本地优先、原生高性能的桌面刷题与 NotebookLM 风格研学工作台**
 
 基于 **Rust + GPUI Kit (`gpui-kit`)** 构建 · 零 Electron 开销 · 全键盘操作 · 可点击原文溯源 · FSRS-5 间隔重复
+
+[![CI](https://github.com/liueic/CheckPoint/actions/workflows/ci.yml/badge.svg)](https://github.com/liueic/CheckPoint/actions/workflows/ci.yml)
+[![Release](https://github.com/liueic/CheckPoint/actions/workflows/release.yml/badge.svg)](https://github.com/liueic/CheckPoint/actions/workflows/release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/liueic/CheckPoint?color=3B5BDB)](https://github.com/liueic/CheckPoint/releases)
 
 </div>
 
@@ -156,6 +160,19 @@ cargo test --workspace
 
 # 严格 Clippy 静态检查
 cargo clippy --workspace --all-targets -- -D warnings
+
+# 代码格式检查
+cargo fmt --all -- --check
+```
+
+### CI / CD 自动发布
+
+- **持续集成（`.github/workflows/ci.yml`）**：每次推送到 `main` 或发起 PR 时，自动运行 `rustfmt`、`clippy -D warnings` 及 macOS / Linux / Windows 跨平台编译与测试。
+- **自动发版（`.github/workflows/release.yml`）**：推送任意 `v*` 标签即可自动通过验证并构建 **macOS Apple Silicon (`.dmg`/`.zip`)、macOS Intel (`.dmg`/`.zip`)、Windows (`.zip`)、Linux (`.tar.gz`)** 安装包与 `SHA256SUMS.txt`，自动创建 GitHub Release（含自动生成的 Release Notes）：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
 ---

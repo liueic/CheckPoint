@@ -134,7 +134,9 @@ fn storage_actor_loop(rx: mpsc::Receiver<WriteCommand>) {
                     let cutoff = Instant::now();
                     let ready: Vec<PathBuf> = pending
                         .iter()
-                        .filter(|(_, (_, ts))| cutoff.saturating_duration_since(*ts) >= DEBOUNCE_WINDOW)
+                        .filter(|(_, (_, ts))| {
+                            cutoff.saturating_duration_since(*ts) >= DEBOUNCE_WINDOW
+                        })
                         .map(|(p, _)| p.clone())
                         .collect();
                     for path in ready {
@@ -265,7 +267,11 @@ impl LocalStore {
         }
     }
 
-    fn enqueue_debounced_json<T: Serialize + ?Sized>(&self, path: PathBuf, value: &T) -> Result<()> {
+    fn enqueue_debounced_json<T: Serialize + ?Sized>(
+        &self,
+        path: PathBuf,
+        value: &T,
+    ) -> Result<()> {
         let payload = serde_json::to_string_pretty(value).context("序列化 JSON 失败")?;
         if let Ok(mut cache) = self.inner.latest_cache.write() {
             cache.insert(path.clone(), payload.clone());
@@ -534,8 +540,14 @@ impl LocalStore {
         let ws_dir = self.workspace_dir_for(&meta);
         self.ensure_workspace_dirs(&ws_dir)?;
         write_json_atomic(&ws_dir.join("workspace.json"), &meta)?;
-        write_json_atomic(&self.ws_banks_index_path(&ws_dir), &Vec::<QuestionBankMeta>::new())?;
-        write_json_atomic(&self.ws_sources_index_path(&ws_dir), &Vec::<StudySourceMeta>::new())?;
+        write_json_atomic(
+            &self.ws_banks_index_path(&ws_dir),
+            &Vec::<QuestionBankMeta>::new(),
+        )?;
+        write_json_atomic(
+            &self.ws_sources_index_path(&ws_dir),
+            &Vec::<StudySourceMeta>::new(),
+        )?;
 
         metas.push(meta.clone());
         self.save_workspaces_index(&metas)?;
@@ -638,8 +650,8 @@ impl LocalStore {
             .into_iter()
             .find(|m| m.id == bank_id)
             .with_context(|| format!("找不到题库：{bank_id}"))?;
-        let raw = fs::read_to_string(self.ws_bank_path(&ws_dir, bank_id))
-            .context("读取题库文件失败")?;
+        let raw =
+            fs::read_to_string(self.ws_bank_path(&ws_dir, bank_id)).context("读取题库文件失败")?;
         let questions: Vec<Question> = serde_json::from_str(&raw).context("解析题库内容失败")?;
         Ok(QuestionBank::new(meta, questions))
     }
@@ -1169,8 +1181,8 @@ impl LocalStore {
         let ws_dir = self.workspace_dir(workspace_id)?;
         self.ensure_workspace_dirs(&ws_dir)?;
 
-        let raw_bytes = fs::read(path)
-            .with_context(|| format!("读取资料文件失败：{}", path.display()))?;
+        let raw_bytes =
+            fs::read(path).with_context(|| format!("读取资料文件失败：{}", path.display()))?;
         let content_hash = sha256_hex(&raw_bytes);
 
         // Deduplicate by content_hash within the workspace.
@@ -1202,12 +1214,16 @@ impl LocalStore {
 
         // Keep an unmodified copy of the original file inside the subject folder.
         let safe_copy_name = format!("{}_{}", &source_id[..8], orig_name);
-        let archived_filename =
-            if fs::copy(path, self.ws_source_files_dir(&ws_dir).join(&safe_copy_name)).is_ok() {
-                safe_copy_name
-            } else {
-                String::new()
-            };
+        let archived_filename = if fs::copy(
+            path,
+            self.ws_source_files_dir(&ws_dir).join(&safe_copy_name),
+        )
+        .is_ok()
+        {
+            safe_copy_name
+        } else {
+            String::new()
+        };
 
         let meta = StudySourceMeta {
             id: source_id.clone(),
@@ -1382,7 +1398,8 @@ impl LocalStore {
         };
 
         let fetch_k = (limit * 3).max(15);
-        let bm25_hits = self.search_workspace_sources(workspace_id, query, only_enabled, fetch_k)?;
+        let bm25_hits =
+            self.search_workspace_sources(workspace_id, query, only_enabled, fetch_k)?;
 
         let ws_dir = self.workspace_dir(workspace_id)?;
         let metas = self.list_sources(workspace_id)?;
@@ -1468,12 +1485,7 @@ impl LocalStore {
             .vector_lock
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        vectors::upsert_source_vectors(
-            &self.ws_vectors_path(&ws_dir),
-            source_id,
-            model,
-            vectors_in,
-        )
+        vectors::upsert_source_vectors(&self.ws_vectors_path(&ws_dir), source_id, model, vectors_in)
     }
 
     pub fn has_source_embeddings(&self, workspace_id: &str, source_id: &str, model: &str) -> bool {
@@ -1576,7 +1588,11 @@ impl LocalStore {
                 threads.push(thread);
             }
         }
-        threads.sort_by(|a, b| b.updated_at.cmp(&a.updated_at).then_with(|| a.id.cmp(&b.id)));
+        threads.sort_by(|a, b| {
+            b.updated_at
+                .cmp(&a.updated_at)
+                .then_with(|| a.id.cmp(&b.id))
+        });
         Ok(threads)
     }
 
@@ -1834,11 +1850,7 @@ impl LocalStore {
         )
     }
 
-    pub fn clear_ai_chat(
-        &self,
-        progress: &mut BankProgressData,
-        question_id: &str,
-    ) -> Result<()> {
+    pub fn clear_ai_chat(&self, progress: &mut BankProgressData, question_id: &str) -> Result<()> {
         let bank = self.load_bank(&progress.bank_id)?;
         self.clear_ai_chat_in_workspace(&bank.meta.workspace_id, progress, question_id)
     }
@@ -2033,10 +2045,7 @@ fn write_bytes_atomic(path: &Path, data: &[u8]) -> Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let file_name = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("data");
+    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("data");
     let tmp = path.with_file_name(format!("{file_name}.{}.tmp", Uuid::new_v4()));
     {
         let mut f = fs::File::create(&tmp)

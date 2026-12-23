@@ -70,8 +70,12 @@ impl PracticeView {
             + multi_n as f32 * self.exam_draft.multiple_score
             + judge_n as f32 * self.exam_draft.judge_score;
 
-        let duration_presets: &[(u32, &str)] =
-            &[(30, "30 分钟"), (60, "60 分钟"), (90, "90 分钟"), (0, "不限时")];
+        let duration_presets: &[(u32, &str)] = &[
+            (30, "30 分钟"),
+            (60, "60 分钟"),
+            (90, "90 分钟"),
+            (0, "不限时"),
+        ];
 
         let mut bank_chips = h_flex().gap_2().flex_wrap().child(
             Button::new("exam-bank-all")
@@ -146,99 +150,100 @@ impl PracticeView {
             );
         }
 
-        let stepper_row = |id_prefix: &'static str,
-                           label: &'static str,
-                           current: usize,
-                           max_avail: usize,
-                           score: f32,
-                           on_delta: fn(&mut PracticeView, isize, usize)| {
-            h_flex()
-                .w_full()
-                .justify_between()
-                .gap_4()
-                .py_3p5()
-                .border_b_1()
-                .border_color(cx.theme().border)
-                .child(
-                    v_flex()
-                        .gap_0p5()
-                        .child(
-                            div()
-                                .text_base()
-                                .font_medium()
-                                .text_color(cx.theme().foreground)
-                                .child(label),
-                        )
-                        .child(
-                            div()
-                                .text_sm()
-                                .text_color(cx.theme().muted_foreground)
-                                .child(format!("题库可用 {max_avail} 题 · 每题 {score:.0} 分")),
-                        ),
-                )
-                .child(
-                    h_flex()
-                        .gap_1p5()
-                        .flex_shrink_0()
-                        .child(
-                            Button::new(SharedString::from(format!("{id_prefix}-sub5")))
-                                .outline()
-                                .small()
-                                .label("-5")
-                                .accessibility_label(format!("{label}减少 5 题"))
-                                .disabled(current == 0)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    on_delta(this, -5, max_avail);
-                                    cx.notify();
-                                })),
-                        )
-                        .child(
-                            Button::new(SharedString::from(format!("{id_prefix}-sub1")))
-                                .outline()
-                                .small()
-                                .label("-1")
-                                .accessibility_label(format!("{label}减少 1 题"))
-                                .disabled(current == 0)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    on_delta(this, -1, max_avail);
-                                    cx.notify();
-                                })),
-                        )
-                        .child(
-                            div()
-                                .w(rems(4.25))
-                                .text_center()
-                                .text_base()
-                                .font_semibold()
-                                .text_color(cx.theme().foreground)
-                                .child(format!("{current} 题")),
-                        )
-                        .child(
-                            Button::new(SharedString::from(format!("{id_prefix}-add1")))
-                                .outline()
-                                .small()
-                                .label("+1")
-                                .accessibility_label(format!("{label}增加 1 题"))
-                                .disabled(current >= max_avail)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    on_delta(this, 1, max_avail);
-                                    cx.notify();
-                                })),
-                        )
-                        .child(
-                            Button::new(SharedString::from(format!("{id_prefix}-add5")))
-                                .outline()
-                                .small()
-                                .label("+5")
-                                .accessibility_label(format!("{label}增加 5 题"))
-                                .disabled(current >= max_avail)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    on_delta(this, 5, max_avail);
-                                    cx.notify();
-                                })),
-                        ),
-                )
-        };
+        let stepper_row =
+            |id_prefix: &'static str,
+             label: &'static str,
+             current: usize,
+             max_avail: usize,
+             score: f32,
+             on_delta: fn(&mut PracticeView, isize, usize)| {
+                h_flex()
+                    .w_full()
+                    .justify_between()
+                    .gap_4()
+                    .py_3p5()
+                    .border_b_1()
+                    .border_color(cx.theme().border)
+                    .child(
+                        v_flex()
+                            .gap_0p5()
+                            .child(
+                                div()
+                                    .text_base()
+                                    .font_medium()
+                                    .text_color(cx.theme().foreground)
+                                    .child(label),
+                            )
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(format!("题库可用 {max_avail} 题 · 每题 {score:.0} 分")),
+                            ),
+                    )
+                    .child(
+                        h_flex()
+                            .gap_1p5()
+                            .flex_shrink_0()
+                            .child(
+                                Button::new(SharedString::from(format!("{id_prefix}-sub5")))
+                                    .outline()
+                                    .small()
+                                    .label("-5")
+                                    .accessibility_label(format!("{label}减少 5 题"))
+                                    .disabled(current == 0)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        on_delta(this, -5, max_avail);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                Button::new(SharedString::from(format!("{id_prefix}-sub1")))
+                                    .outline()
+                                    .small()
+                                    .label("-1")
+                                    .accessibility_label(format!("{label}减少 1 题"))
+                                    .disabled(current == 0)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        on_delta(this, -1, max_avail);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                div()
+                                    .w(rems(4.25))
+                                    .text_center()
+                                    .text_base()
+                                    .font_semibold()
+                                    .text_color(cx.theme().foreground)
+                                    .child(format!("{current} 题")),
+                            )
+                            .child(
+                                Button::new(SharedString::from(format!("{id_prefix}-add1")))
+                                    .outline()
+                                    .small()
+                                    .label("+1")
+                                    .accessibility_label(format!("{label}增加 1 题"))
+                                    .disabled(current >= max_avail)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        on_delta(this, 1, max_avail);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                Button::new(SharedString::from(format!("{id_prefix}-add5")))
+                                    .outline()
+                                    .small()
+                                    .label("+5")
+                                    .accessibility_label(format!("{label}增加 5 题"))
+                                    .disabled(current >= max_avail)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        on_delta(this, 5, max_avail);
+                                        cx.notify();
+                                    })),
+                            ),
+                    )
+            };
 
         let mut duration_row = h_flex().gap_2().flex_wrap();
         for &(mins, text) in duration_presets {
@@ -716,97 +721,99 @@ impl PracticeView {
             .size_full()
             .overflow_y_scrollbar()
             .child(
-                v_flex()
-                    .w_full()
-                    .items_center()
-                    .px_8()
-                    .py_8()
-                    .child(
-                        v_flex()
-                            .w_full()
-                            .max_w(rems(46.0))
-                            .gap_7()
-                            .child(
-                                h_flex()
-                                    .justify_between()
-                                    .flex_wrap()
-                                    .gap_3()
-                                    .child(
-                                        v_flex()
-                                            .gap_1()
-                                            .child(
-                                                div()
-                                                    .text_2xl()
-                                                    .font_semibold()
-                                                    .text_color(cx.theme().foreground)
-                                                    .child(format!("{} · 成绩报告", result.title)),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .text_color(cx.theme().muted_foreground)
-                                                    .child(format!(
-                                                        "交卷时间：{} · 用时 {:02}:{:02}",
-                                                        result.finished_at.format("%Y-%m-%d %H:%M"),
-                                                        mins,
-                                                        secs
-                                                    )),
-                                            ),
-                                    )
-                                    .child(
-                                        h_flex()
-                                            .gap_2()
-                                            .child(
-                                                Button::new("rep-review-all")
-                                                    .outline()
-                                                    .label("逐题复盘")
-                                                    .on_click(cx.listener(|this, _, _, cx| {
-                                                        this.surface = PracticeSurface::Quiz;
-                                                        cx.notify();
-                                                    })),
-                                            )
-                                            .child(
-                                                Button::new("rep-new-exam")
-                                                    .primary()
-                                                    .label("再考一次")
-                                                    .on_click(cx.listener(|this, _, _, cx| {
-                                                        this.show_exam_setup(cx);
-                                                    })),
-                                            ),
+                v_flex().w_full().items_center().px_8().py_8().child(
+                    v_flex()
+                        .w_full()
+                        .max_w(rems(46.0))
+                        .gap_7()
+                        .child(
+                            h_flex()
+                                .justify_between()
+                                .flex_wrap()
+                                .gap_3()
+                                .child(
+                                    v_flex()
+                                        .gap_1()
+                                        .child(
+                                            div()
+                                                .text_2xl()
+                                                .font_semibold()
+                                                .text_color(cx.theme().foreground)
+                                                .child(format!("{} · 成绩报告", result.title)),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .text_color(cx.theme().muted_foreground)
+                                                .child(format!(
+                                                    "交卷时间：{} · 用时 {:02}:{:02}",
+                                                    result.finished_at.format("%Y-%m-%d %H:%M"),
+                                                    mins,
+                                                    secs
+                                                )),
+                                        ),
+                                )
+                                .child(
+                                    h_flex()
+                                        .gap_2()
+                                        .child(
+                                            Button::new("rep-review-all")
+                                                .outline()
+                                                .label("逐题复盘")
+                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                    this.surface = PracticeSurface::Quiz;
+                                                    cx.notify();
+                                                })),
+                                        )
+                                        .child(
+                                            Button::new("rep-new-exam")
+                                                .primary()
+                                                .label("再考一次")
+                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                    this.show_exam_setup(cx);
+                                                })),
+                                        ),
+                                ),
+                        )
+                        .child(
+                            h_flex()
+                                .w_full()
+                                .gap_6()
+                                .py_5()
+                                .border_t_1()
+                                .border_b_1()
+                                .border_color(cx.theme().border)
+                                .child(stat_metric(
+                                    "总得分",
+                                    format!("{:.1} / {:.1}", result.earned_score, result.max_score),
+                                    cx,
+                                ))
+                                .child(stat_metric("得分率", format!("{score_pct}%"), cx))
+                                .child(stat_metric(
+                                    "答对题数",
+                                    format!(
+                                        "{} / {}",
+                                        result.correct_count, result.total_questions
                                     ),
-                            )
-                            .child(
-                                h_flex()
-                                    .w_full()
-                                    .gap_6()
-                                    .py_5()
-                                    .border_t_1()
-                                    .border_b_1()
-                                    .border_color(cx.theme().border)
-                                    .child(stat_metric(
-                                        "总得分",
-                                        format!(
-                                            "{:.1} / {:.1}",
-                                            result.earned_score, result.max_score
-                                        ),
-                                        cx,
-                                    ))
-                                    .child(stat_metric("得分率", format!("{score_pct}%"), cx))
-                                    .child(stat_metric(
-                                        "答对题数",
-                                        format!(
-                                            "{} / {}",
-                                            result.correct_count, result.total_questions
-                                        ),
-                                        cx,
-                                    ))
-                                    .child(stat_metric(
-                                        "错题 / 未答",
-                                        format!("{wrong_count} 题"),
-                                        cx,
-                                    )),
-                            )
-                            .child(
+                                    cx,
+                                ))
+                                .child(stat_metric("错题 / 未答", format!("{wrong_count} 题"), cx)),
+                        )
+                        .child(
+                            v_flex()
+                                .w_full()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .font_semibold()
+                                        .text_color(cx.theme().foreground)
+                                        .child("各章节表现"),
+                                )
+                                .child(chapter_rows),
+                        )
+                        .when(wrong_count > 0, |this| {
+                            this.child(
                                 v_flex()
                                     .w_full()
                                     .gap_2()
@@ -815,28 +822,14 @@ impl PracticeView {
                                             .text_sm()
                                             .font_semibold()
                                             .text_color(cx.theme().foreground)
-                                            .child("各章节表现"),
+                                            .child(format!(
+                                                "本卷错题（{wrong_count} 题，点击直达解析）"
+                                            )),
                                     )
-                                    .child(chapter_rows),
+                                    .child(wrong_rows),
                             )
-                            .when(wrong_count > 0, |this| {
-                                this.child(
-                                    v_flex()
-                                        .w_full()
-                                        .gap_2()
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .font_semibold()
-                                                .text_color(cx.theme().foreground)
-                                                .child(format!(
-                                                    "本卷错题（{wrong_count} 题，点击直达解析）"
-                                                )),
-                                        )
-                                        .child(wrong_rows),
-                                )
-                            }),
-                    ),
+                        }),
+                ),
             )
             .into_any_element()
     }

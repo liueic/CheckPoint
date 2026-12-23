@@ -223,8 +223,7 @@ impl PracticeSession {
         if trimmed.is_empty() {
             self.selections.remove(&question.id);
         } else {
-            self.selections
-                .insert(question.id.clone(), vec![text]);
+            self.selections.insert(question.id.clone(), vec![text]);
         }
         true
     }
@@ -404,11 +403,7 @@ impl PracticeSession {
         if self.mode.is_mock_exam() && !self.exam_finished {
             self.question_ids
                 .iter()
-                .filter(|id| {
-                    self.selections
-                        .get(*id)
-                        .is_some_and(|sel| !sel.is_empty())
-                })
+                .filter(|id| self.selections.get(*id).is_some_and(|sel| !sel.is_empty()))
                 .count()
         } else {
             self.submitted.len()

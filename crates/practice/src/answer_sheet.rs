@@ -89,20 +89,14 @@ pub fn render_answer_sheet_panel(
                 for row_ix in range {
                     let start = row_ix * SHEET_COLS;
                     let end = (start + SHEET_COLS).min(total_len);
-                    let mut row = h_flex()
-                        .id(("sheet-row", row_ix))
-                        .w_full()
-                        .gap_2()
-                        .pb_2();
+                    let mut row = h_flex().id(("sheet-row", row_ix)).w_full().gap_2().pb_2();
 
                     for ix in start..end {
                         let qid = session.question_ids[ix].clone();
                         let is_current = ix == current_ix;
                         let is_flagged = session.is_flagged(&qid);
-                        let has_selection = session
-                            .selections
-                            .get(&qid)
-                            .is_some_and(|s| !s.is_empty());
+                        let has_selection =
+                            session.selections.get(&qid).is_some_and(|s| !s.is_empty());
                         let submitted_res = session.submitted_result(&qid);
 
                         let (bg, fg, border, status_label, corner_glyph) =

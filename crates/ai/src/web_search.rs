@@ -185,8 +185,8 @@ pub fn run_web_search(config: &WebSearchConfig, query: &str) -> Result<Vec<WebSe
                 let snippet: String = raw.chars().take(240).collect();
                 return Err(anyhow!("SearXNG 返回错误（HTTP {status}）：{snippet}"));
             }
-            let parsed: SearxngResponse =
-                serde_json::from_str(&raw).context("解析 SearXNG JSON 响应失败（请确认已启用 format=json）")?;
+            let parsed: SearxngResponse = serde_json::from_str(&raw)
+                .context("解析 SearXNG JSON 响应失败（请确认已启用 format=json）")?;
             Ok(parsed
                 .results
                 .into_iter()

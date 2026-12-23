@@ -1,0 +1,260 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Pre-Release Verify (macOS)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Full Workspace & UI Tests
+        run: cargo test --workspace
+
+  build:
+    name: Build (${{ matrix.label }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Apple Silicon (arm64)
+            os: macos-14
+            target: aarch64-apple-darwin
+            artifact_suffix: macos-arm64
+          - label: macOS Intel (x86_64)
+            os: macos-14
+            target: x86_64-apple-darwin
+            artifact_suffix: macos-x86_64
+          - label: Linux x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_suffix: linux-x86_64
+          - label: Windows x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_suffix: windows-x86_64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install GPUI Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libssl-dev \
+            libfontconfig1-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libwayland-dev \
+            libvulkan-dev \
+            libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release -p checkpoint --target ${{ matrix.target }}
+
+      - name: Package macOS .app & .dmg
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          SUFFIX="${{ matrix.artifact_suffix }}"
+          BIN="target/${{ matrix.target }}/release/checkpoint"
+
+          mkdir -p dist/dmg-root
+          APP_DIR="dist/dmg-root/Checkpoint.app"
+          mkdir -p "${APP_DIR}/Contents/MacOS" "${APP_DIR}/Contents/Resources"
+          cp "${BIN}" "${APP_DIR}/Contents/MacOS/checkpoint"
+          chmod +x "${APP_DIR}/Contents/MacOS/checkpoint"
+
+          # Generate macOS .icns from docs/assets/app-icon.png
+          if [ -f "docs/assets/app-icon.png" ]; then
+            ICONSET="dist/AppIcon.iconset"
+            mkdir -p "${ICONSET}"
+            for sz in 16 32 128 256 512; do
+              sips -z ${sz} ${sz} docs/assets/app-icon.png --out "${ICONSET}/icon_${sz}x${sz}.png" >/dev/null
+              sz2=$((sz * 2))
+              sips -z ${sz2} ${sz2} docs/assets/app-icon.png --out "${ICONSET}/icon_${sz}x${sz}@2x.png" >/dev/null
+            done
+            iconutil -c icns "${ICONSET}" -o "${APP_DIR}/Contents/Resources/AppIcon.icns"
+          fi
+
+          cat > "${APP_DIR}/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>zh_CN</string>
+            <key>CFBundleExecutable</key>
+            <string>checkpoint</string>
+            <key>CFBundleIconFile</key>
+            <string>AppIcon</string>
+            <key>CFBundleIdentifier</key>
+            <string>io.github.liueic.checkpoint</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>Checkpoint</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${VERSION}</string>
+            <key>CFBundleVersion</key>
+            <string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>13.0</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+          # Create DMG with Applications symlink + ZIP archive
+          ln -s /Applications dist/dmg-root/Applications
+          hdiutil create \
+            -volname "Checkpoint ${TAG}" \
+            -srcfolder dist/dmg-root \
+            -ov -format UDZO \
+            "dist/Checkpoint-${TAG}-${SUFFIX}.dmg"
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "${APP_DIR}" \
+            "dist/Checkpoint-${TAG}-${SUFFIX}.zip"
+
+      - name: Package Linux tar.gz
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          SUFFIX="${{ matrix.artifact_suffix }}"
+          STAGE="dist/Checkpoint-${TAG}-${SUFFIX}"
+          mkdir -p "${STAGE}"
+          cp "target/${{ matrix.target }}/release/checkpoint" "${STAGE}/checkpoint"
+          chmod +x "${STAGE}/checkpoint"
+          cp README.md "${STAGE}/"
+          [ -f docs/assets/app-icon.png ] && cp docs/assets/app-icon.png "${STAGE}/"
+          tar -czf "dist/Checkpoint-${TAG}-${SUFFIX}.tar.gz" -C dist "Checkpoint-${TAG}-${SUFFIX}"
+
+      - name: Package Windows zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $suffix = "${{ matrix.artifact_suffix }}"
+          $stage = "dist/Checkpoint-$tag-$suffix"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/checkpoint.exe" "$stage/checkpoint.exe"
+          Copy-Item "README.md" "$stage/README.md"
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/Checkpoint-$tag-$suffix.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.artifact_suffix }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.tar.gz
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA-256 Checksums
+        shell: bash
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Determine Release Tag & Prerelease Flag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if [[ "${TAG}" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Checkpoint ${{ steps.meta.outputs.tag }}
+          prerelease: ${{ steps.meta.outputs.prerelease }}
+          generate_release_notes: true
+          files: artifacts/*
+          body: |
+            ## Checkpoint ${{ steps.meta.outputs.tag }}
+
+            ### 下载说明
+            - **macOS (Apple Silicon / M 系列)**：`Checkpoint-${{ steps.meta.outputs.tag }}-macos-arm64.dmg`（或 `.zip`）
+            - **macOS (Intel)**：`Checkpoint-${{ steps.meta.outputs.tag }}-macos-x86_64.dmg`（或 `.zip`）
+            - **Windows (x86_64)**：`Checkpoint-${{ steps.meta.outputs.tag }}-windows-x86_64.zip`
+            - **Linux (x86_64)**：`Checkpoint-${{ steps.meta.outputs.tag }}-linux-x86_64.tar.gz`
+
+            > **macOS 首次打开提示**：由于目前为未签名开源构建，若系统提示“无法验证开发者”，可执行 `xattr -cr /Applications/Checkpoint.app` 后正常打开。

@@ -10,8 +10,8 @@ use gpui_kit::component::{
     h_flex, v_flex,
 };
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, SharedString, Styled as _, Task, WeakEntity, Window, div, rems,
+    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, Styled as _, Task, WeakEntity, Window, div, rems,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -31,19 +31,10 @@ pub(crate) enum PaletteAction {
     AiGenerateQuiz,
     ShowShortcuts,
     OpenSettings,
-    SwitchWorkspace {
-        ws_id: String,
-    },
-    SwitchBank {
-        ws_id: String,
-        bank_id: String,
-    },
-    OpenQuestion {
-        question_id: String,
-    },
-    OpenSourceChunk {
-        loc: SourceLocationRef,
-    },
+    SwitchWorkspace { ws_id: String },
+    SwitchBank { ws_id: String, bank_id: String },
+    OpenQuestion { question_id: String },
+    OpenSourceChunk { loc: SourceLocationRef },
 }
 
 pub(crate) struct CommandPaletteContext {
@@ -131,7 +122,12 @@ impl CommandPaletteView {
         true
     }
 
-    fn handle_query_change(&mut self, raw_query: &str, window: &mut Window, cx: &mut Context<Self>) {
+    fn handle_query_change(
+        &mut self,
+        raw_query: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let next = raw_query.to_string();
         if self.query == next {
             return;
@@ -269,8 +265,11 @@ impl CommandPaletteView {
         for ws in &self.workspaces {
             let is_active = self.active_workspace_id.as_deref() == Some(ws.id.as_str());
             let ws_label = format!("学科：{}", ws.name);
-            if matches_query(&ws_label, &[&ws.name, &ws.description, "学科", "workspace"], &q_lower)
-            {
+            if matches_query(
+                &ws_label,
+                &[&ws.name, &ws.description, "学科", "workspace"],
+                &q_lower,
+            ) {
                 ws_items.push(
                     CommandItem::new()
                         .label(ws_label)
@@ -283,8 +282,10 @@ impl CommandPaletteView {
             }
             if let Some(banks) = self.workspace_banks.get(&ws.id) {
                 for bank in banks {
-                    let b_label = format!("{} · {}（{} 题）", ws.name, bank.name, bank.question_count);
-                    if matches_query(&b_label, &[&ws.name, &bank.name, "题库", "bank"], &q_lower) {
+                    let b_label =
+                        format!("{} · {}（{} 题）", ws.name, bank.name, bank.question_count);
+                    if matches_query(&b_label, &[&ws.name, &bank.name, "题库", "bank"], &q_lower)
+                    {
                         let is_active_bank = self
                             .active_bank
                             .as_ref()
@@ -492,10 +493,7 @@ impl Render for CommandPaletteView {
             command = command.group(group);
         }
 
-        div()
-            .id("command-palette-root")
-            .w_full()
-            .child(command)
+        div().id("command-palette-root").w_full().child(command)
     }
 }
 

@@ -371,9 +371,7 @@ fn split_into_batch_quotas(req: &QuizGenerationRequest) -> Vec<BatchQuota> {
 fn distribute_count(count: usize, buckets: usize) -> Vec<usize> {
     let base = count / buckets;
     let rem = count % buckets;
-    (0..buckets)
-        .map(|i| base + usize::from(i < rem))
-        .collect()
+    (0..buckets).map(|i| base + usize::from(i < rem)).collect()
 }
 
 fn assign_deterministic_focuses(batches: &mut [BatchQuota], req: &QuizGenerationRequest) {
@@ -505,10 +503,9 @@ pub fn balanced_sample_chunks(
                 // Rotate starting index inside each source based on batch offset when multiple batches share chunks.
                 let idx = (cur + offset) % list.len();
                 let candidate = list[idx];
-                if !selected
-                    .iter()
-                    .any(|s: &RetrievedChunk| s.chunk_id == candidate.chunk_id && s.source_id == candidate.source_id)
-                {
+                if !selected.iter().any(|s: &RetrievedChunk| {
+                    s.chunk_id == candidate.chunk_id && s.source_id == candidate.source_id
+                }) {
                     selected.push(candidate.clone());
                 }
                 cursors[src_ix] += 1;
@@ -791,7 +788,10 @@ pub fn extract_json_array(raw: &str) -> Result<String> {
             {
                 return Ok(slice.to_string());
             }
-            if fallback.as_ref().is_none_or(|prev| slice.len() > prev.len()) {
+            if fallback
+                .as_ref()
+                .is_none_or(|prev| slice.len() > prev.len())
+            {
                 fallback = Some(slice.to_string());
             }
         }
@@ -898,15 +898,16 @@ impl DraftValidator {
     pub fn ingest_batch(&mut self, items: Vec<Value>, batch_chunks: &[RetrievedChunk]) {
         for (idx, raw_item) in items.into_iter().enumerate() {
             let explicit_labels = extract_explicit_source_labels(&raw_item);
-            let mut question = match parse_and_validate_single_item(raw_item, &self.default_difficulty) {
-                Ok(q) => q,
-                Err(err) => {
-                    self.skipped_invalid += 1;
-                    self.warnings
-                        .push(format!("跳过第 {} 道格式异常题目：{err}", idx + 1));
-                    continue;
-                }
-            };
+            let mut question =
+                match parse_and_validate_single_item(raw_item, &self.default_difficulty) {
+                    Ok(q) => q,
+                    Err(err) => {
+                        self.skipped_invalid += 1;
+                        self.warnings
+                            .push(format!("跳过第 {} 道格式异常题目：{err}", idx + 1));
+                        continue;
+                    }
+                };
 
             let norm_stem = normalize_stem(&question.stem);
             if self.is_duplicate_stem(&norm_stem) {
@@ -1093,7 +1094,9 @@ fn collect_source_labels_from_str(s: &str, out: &mut Vec<String>) {
         out.extend(bracketed);
         return;
     }
-    for token in trimmed.split(|c: char| matches!(c, ',' | '，' | '、' | ';' | '；') || c.is_whitespace()) {
+    for token in
+        trimmed.split(|c: char| matches!(c, ',' | '，' | '、' | ';' | '；') || c.is_whitespace())
+    {
         let tok = token.trim();
         let mut chars = tok.chars();
         if let Some(prefix) = chars.next()

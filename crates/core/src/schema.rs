@@ -161,7 +161,10 @@ impl Question {
             || self.chapter.to_lowercase().contains(query_lower)
             || self.topic.to_lowercase().contains(query_lower)
             || self.explanation.to_lowercase().contains(query_lower)
-            || self.tags.iter().any(|t| t.to_lowercase().contains(query_lower))
+            || self
+                .tags
+                .iter()
+                .any(|t| t.to_lowercase().contains(query_lower))
             || self
                 .options
                 .values()

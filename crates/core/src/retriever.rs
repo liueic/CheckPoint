@@ -33,12 +33,18 @@ struct IndexFields {
 impl IndexFields {
     fn from_schema(schema: &Schema) -> Result<Self> {
         Ok(Self {
-            chunk_id: schema.get_field("chunk_id").context("索引缺少 chunk_id 字段")?,
-            source_id: schema.get_field("source_id").context("索引缺少 source_id 字段")?,
+            chunk_id: schema
+                .get_field("chunk_id")
+                .context("索引缺少 chunk_id 字段")?,
+            source_id: schema
+                .get_field("source_id")
+                .context("索引缺少 source_id 字段")?,
             source_name: schema
                 .get_field("source_name")
                 .context("索引缺少 source_name 字段")?,
-            location: schema.get_field("location").context("索引缺少 location 字段")?,
+            location: schema
+                .get_field("location")
+                .context("索引缺少 location 字段")?,
             section_path: schema
                 .get_field("section_path")
                 .context("索引缺少 section_path 字段")?,
@@ -101,7 +107,11 @@ fn chunk_to_doc(fields: IndexFields, chunk: &SourceChunk) -> TantivyDocument {
     doc
 }
 
-fn doc_to_retrieved_chunk(fields: IndexFields, doc: &TantivyDocument, score: f32) -> RetrievedChunk {
+fn doc_to_retrieved_chunk(
+    fields: IndexFields,
+    doc: &TantivyDocument,
+    score: f32,
+) -> RetrievedChunk {
     let chunk_id = doc
         .get_first(fields.chunk_id)
         .and_then(|v| v.as_str())
@@ -199,8 +209,7 @@ impl WorkspaceIndexHandle {
 
         let schema = build_schema();
         let fields = IndexFields::from_schema(&schema)?;
-        let index =
-            Index::create_in_dir(index_dir, schema).context("初始化 Tantivy 索引失败")?;
+        let index = Index::create_in_dir(index_dir, schema).context("初始化 Tantivy 索引失败")?;
         register_jieba(&index);
 
         let mut writer = index
@@ -356,7 +365,11 @@ impl RetrieverCache {
         }
     }
 
-    fn get_cached(&self, workspace_id: &str, index_dir: &Path) -> Option<Arc<WorkspaceIndexHandle>> {
+    fn get_cached(
+        &self,
+        workspace_id: &str,
+        index_dir: &Path,
+    ) -> Option<Arc<WorkspaceIndexHandle>> {
         let guard = self.handles.read().ok()?;
         let handle = guard.get(workspace_id)?;
         if handle.index_dir == index_dir {
@@ -413,10 +426,7 @@ impl RetrieverCache {
         let Some(handle) = self.get_or_open(workspace_id, index_dir)? else {
             return Ok(false);
         };
-        let _guard = handle
-            .write_lock
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = handle.write_lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut writer = handle
             .index
             .writer::<TantivyDocument>(20_000_000)
@@ -430,7 +440,10 @@ impl RetrieverCache {
         }
         writer.commit().context("批量提交 Tantivy 索引失败")?;
         drop(writer);
-        handle.reader.reload().context("重载 Tantivy IndexReader 失败")?;
+        handle
+            .reader
+            .reload()
+            .context("重载 Tantivy IndexReader 失败")?;
         Ok(true)
     }
 
@@ -455,10 +468,7 @@ impl RetrieverCache {
         let Some(handle) = self.get_or_open(workspace_id, index_dir)? else {
             return Ok(());
         };
-        let _guard = handle
-            .write_lock
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = handle.write_lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut writer = handle
             .index
             .writer::<TantivyDocument>(15_000_000)
@@ -467,7 +477,10 @@ impl RetrieverCache {
         writer.delete_term(term);
         writer.commit().context("提交删除资料索引失败")?;
         drop(writer);
-        handle.reader.reload().context("重载 Tantivy IndexReader 失败")?;
+        handle
+            .reader
+            .reload()
+            .context("重载 Tantivy IndexReader 失败")?;
         Ok(())
     }
 
@@ -557,8 +570,35 @@ fn sanitize_query_text(raw: &str) -> String {
     for ch in raw.chars() {
         if matches!(
             ch,
-            ':' | '^' | '"' | '\\' | '(' | ')' | '[' | ']' | '{' | '}' | '+' | '-' | '!' | '*' | '?' | '~' | '/'
-                | '，' | '。' | '？' | '！' | '；' | '：' | '、' | '（' | '）' | '“' | '”' | '《' | '》'
+            ':' | '^'
+                | '"'
+                | '\\'
+                | '('
+                | ')'
+                | '['
+                | ']'
+                | '{'
+                | '}'
+                | '+'
+                | '-'
+                | '!'
+                | '*'
+                | '?'
+                | '~'
+                | '/'
+                | '，'
+                | '。'
+                | '？'
+                | '！'
+                | '；'
+                | '：'
+                | '、'
+                | '（'
+                | '）'
+                | '“'
+                | '”'
+                | '《'
+                | '》'
         ) || ch.is_ascii_punctuation()
         {
             out.push(' ');

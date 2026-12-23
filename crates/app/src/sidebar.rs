@@ -135,8 +135,8 @@ impl CheckpointApp {
                     let app_ren = app_entity.clone();
                     let ren_id = ws.id.clone();
                     let ren_name = ws.name.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new("重命名当前学科…").on_click(move |_, window, cx| {
+                    menu = menu.item(PopupMenuItem::new("重命名当前学科…").on_click(
+                        move |_, window, cx| {
                             app_ren.update(cx, |this, cx| {
                                 this.open_rename_workspace_dialog(
                                     ren_id.clone(),
@@ -145,8 +145,8 @@ impl CheckpointApp {
                                     cx,
                                 );
                             });
-                        }),
-                    );
+                        },
+                    ));
 
                     if let Some(ws_dir) = ws_dir_opt.clone() {
                         menu = menu.item(
@@ -312,15 +312,13 @@ impl CheckpointApp {
                                     .min_w_0()
                                     .items_center()
                                     .gap_1p5()
-                                    .child(
-                                        Icon::new(LucideIcon::Library)
-                                            .xsmall()
-                                            .text_color(if is_active_bank {
-                                                tokens.cobalt_text
-                                            } else {
-                                                theme.muted_foreground
-                                            }),
-                                    )
+                                    .child(Icon::new(LucideIcon::Library).xsmall().text_color(
+                                        if is_active_bank {
+                                            tokens.cobalt_text
+                                        } else {
+                                            theme.muted_foreground
+                                        },
+                                    ))
                                     .child(
                                         div()
                                             .flex_1()
@@ -509,7 +507,11 @@ impl CheckpointApp {
                     .rounded_tier(RoundedTier::Medium)
                     .aria_label(format!(
                         "学习资料：{sname}（{}）",
-                        if enabled { "已启用 AI 检索" } else { "已暂停" }
+                        if enabled {
+                            "已启用 AI 检索"
+                        } else {
+                            "已暂停"
+                        }
                     ))
                     .w_full()
                     .px_2()
@@ -532,13 +534,11 @@ impl CheckpointApp {
                                     .min_w_0()
                                     .items_center()
                                     .gap_1p5()
-                                    .child(
-                                        Icon::new(doc_icon).xsmall().text_color(if enabled {
-                                            tokens.cobalt_text
-                                        } else {
-                                            theme.muted_foreground
-                                        }),
-                                    )
+                                    .child(Icon::new(doc_icon).xsmall().text_color(if enabled {
+                                        tokens.cobalt_text
+                                    } else {
+                                        theme.muted_foreground
+                                    }))
                                     .child(
                                         div()
                                             .flex_1()
@@ -553,17 +553,13 @@ impl CheckpointApp {
                                             .child(sname.clone()),
                                     ),
                             )
-                            .child(
-                                div()
-                                    .flex_shrink_0()
-                                    .size(px(6.))
-                                    .rounded_full()
-                                    .bg(if enabled {
-                                        tokens.cobalt_text
-                                    } else {
-                                        theme.border
-                                    }),
-                            ),
+                            .child(div().flex_shrink_0().size(px(6.)).rounded_full().bg(
+                                if enabled {
+                                    tokens.cobalt_text
+                                } else {
+                                    theme.border
+                                },
+                            )),
                     );
 
                 let wrapped = div().w_full().child(row).context_menu(move |menu, _, _| {
@@ -690,20 +686,16 @@ impl CheckpointApp {
                     .child(subject_switcher),
             )
             .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scrollbar()
-                    .child(
-                        v_flex()
-                            .w_full()
-                            .p_3()
-                            .pb_6()
-                            .gap_1()
-                            .child(nav_section)
-                            .child(banks_section)
-                            .child(sources_section),
-                    ),
+                div().flex_1().min_h_0().overflow_y_scrollbar().child(
+                    v_flex()
+                        .w_full()
+                        .p_3()
+                        .pb_6()
+                        .gap_1()
+                        .child(nav_section)
+                        .child(banks_section)
+                        .child(sources_section),
+                ),
             )
     }
 

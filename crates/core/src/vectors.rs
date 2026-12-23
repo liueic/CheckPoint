@@ -52,10 +52,7 @@ impl<'a> Cursor<'a> {
     }
 
     fn read_bytes(&mut self, n: usize) -> Result<&'a [u8]> {
-        let end = self
-            .pos
-            .checked_add(n)
-            .context("向量缓存读取溢出")?;
+        let end = self.pos.checked_add(n).context("向量缓存读取溢出")?;
         if end > self.buf.len() {
             bail!("向量缓存文件已截断");
         }

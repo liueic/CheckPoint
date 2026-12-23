@@ -186,12 +186,12 @@ mod tests {
         assert_eq!(deserialized.type_count(QuestionType::FillBlank), 1);
 
         // Invalid FillBlank (empty answer) and ShortAnswer (neither answer nor explanation) fail.
+        assert!(parse_bank_json(r#"[{"type":"fill_blank","stem":"空填空","answer":[]}]"#).is_err());
         assert!(
-            parse_bank_json(r#"[{"type":"fill_blank","stem":"空填空","answer":[]}]"#).is_err()
-        );
-        assert!(
-            parse_bank_json(r#"[{"type":"short_answer","stem":"空简答","answer":[],"explanation":""}]"#)
-                .is_err()
+            parse_bank_json(
+                r#"[{"type":"short_answer","stem":"空简答","answer":[],"explanation":""}]"#
+            )
+            .is_err()
         );
     }
 
@@ -297,7 +297,8 @@ mod tests {
     fn semantic_chunker_preserves_code_fences_tables_and_section_paths() {
         let dir = TempDir::new().unwrap();
         let md_path = dir.path().join("notes.md");
-        let long_para = "这是一段用于测试中文语义切块的长文本，保证句子边界不会在句中被强行截断。".repeat(25);
+        let long_para =
+            "这是一段用于测试中文语义切块的长文本，保证句子边界不会在句中被强行截断。".repeat(25);
         let content = format!(
             "# 第一章 分子生物学\n## 1.1 DNA 复制\n### 1.1.1 关键代码与表格\n\n```python\n# 这不是标题，而是代码注释\ndef replicate(dna):\n    return dna[::-1]\n```\n\n| 酶名称 | 功能 |\n| --- | --- |\n| 解旋酶 | 解开双链 |\n| DNA聚合酶 | 合成新链 |\n\n{long_para}\n\n## 1.2 转录\n原核生物转录由 RNA 聚合酶催化。\n"
         );
@@ -498,7 +499,12 @@ mod tests {
         store.save_chat_thread(&ws.id, &thread).unwrap();
         assert_eq!(store.list_chat_threads(&ws.id).unwrap().len(), 1);
         assert_eq!(
-            store.load_chat_thread(&ws.id, &qtid).unwrap().unwrap().messages.len(),
+            store
+                .load_chat_thread(&ws.id, &qtid)
+                .unwrap()
+                .unwrap()
+                .messages
+                .len(),
             1
         );
 
@@ -511,7 +517,9 @@ mod tests {
         assert!(!raw_redacted.contains("tvly-secret"));
 
         let backup_full = dir.path().join("backup_full.json");
-        store.export_backup_with_options(&backup_full, true).unwrap();
+        store
+            .export_backup_with_options(&backup_full, true)
+            .unwrap();
         let raw_full = std::fs::read_to_string(&backup_full).unwrap();
         assert!(raw_full.contains("sk-super-secret"));
 
@@ -524,7 +532,9 @@ mod tests {
         assert_eq!(restored_threads[0].id, qtid);
 
         // Rename workspace flushes and evicts retriever cleanly; search still works after rename.
-        let renamed = store.rename_workspace(&ws.id, "细胞生物学（新版）").unwrap();
+        let renamed = store
+            .rename_workspace(&ws.id, "细胞生物学（新版）")
+            .unwrap();
         assert_eq!(renamed.name, "细胞生物学（新版）");
         let hits_after_rename = store
             .search_workspace_sources(&ws.id, "磷脂双分子层", true, 5)
@@ -560,8 +570,7 @@ mod tests {
         assert_eq!(bank.chapters().len(), 2);
 
         let mut progress = store.load_progress(&bank.meta.id);
-        let mut session =
-            PracticeSession::build(&bank, &progress, PracticeMode::Sequential, None);
+        let mut session = PracticeSession::build(&bank, &progress, PracticeMode::Sequential, None);
 
         // Answer Q1 wrong -> enters wrong book.
         let q1 = bank.question_by_id("T001").unwrap();
@@ -672,7 +681,9 @@ mod tests {
         assert!(hits[0].text.contains("半保留复制"));
 
         // Disabling source excludes it from AI-only retrieval.
-        store.set_source_enabled(&ws.id, &src.meta.id, false).unwrap();
+        store
+            .set_source_enabled(&ws.id, &src.meta.id, false)
+            .unwrap();
         let hits_disabled = store
             .search_workspace_sources(&ws.id, "半保留复制", true, 5)
             .unwrap();
@@ -737,7 +748,9 @@ mod tests {
 
         // Disable the higher-scoring document and request limit=1 -> BooleanQuery pre-filter
         // MUST return the enabled document instead of post-filtering to empty!
-        store.set_source_enabled(&ws.id, &s1.meta.id, false).unwrap();
+        store
+            .set_source_enabled(&ws.id, &s1.meta.id, false)
+            .unwrap();
         let hits = store
             .search_workspace_sources(&ws.id, "量子力学", true, 1)
             .unwrap();
@@ -904,7 +917,14 @@ mod tests {
             .or_insert_with(|| QuestionProgress::new("Q3"))
             .apply_attempt(sel, ok, 2, Utc::now());
         // Mark Q3 as mature FSRS card.
-        progress.questions.get_mut("Q3").unwrap().fsrs.as_mut().unwrap().stability = 30.0;
+        progress
+            .questions
+            .get_mut("Q3")
+            .unwrap()
+            .fsrs
+            .as_mut()
+            .unwrap()
+            .stability = 30.0;
 
         let stats = compute_bank_stats(&bank, &progress);
         assert_eq!(stats.by_type.len(), 3);

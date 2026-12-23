@@ -161,8 +161,10 @@ impl PracticeView {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let fill_blank_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("输入你的答案，按 Enter 提交…"));
-        let sub = cx.subscribe_in(&fill_blank_input, window, |this, state, event, _, cx| {
-            match event {
+        let sub = cx.subscribe_in(
+            &fill_blank_input,
+            window,
+            |this, state, event, _, cx| match event {
                 InputEvent::Change => {
                     let val = state.read(cx).value().to_string();
                     this.fill_blank_draft = val.clone();
@@ -189,8 +191,8 @@ impl PracticeView {
                     }
                 }
                 _ => {}
-            }
-        });
+            },
+        );
 
         Self {
             bank: None,
@@ -365,25 +367,15 @@ impl PracticeView {
     }
 
     fn active_session_bank(&self) -> Option<&QuestionBank> {
-        if self
-            .session
-            .as_ref()
-            .is_some_and(|s| s.mode.is_mock_exam())
-        {
-            self.workspace_exam_pool
-                .as_deref()
-                .or(self.bank.as_deref())
+        if self.session.as_ref().is_some_and(|s| s.mode.is_mock_exam()) {
+            self.workspace_exam_pool.as_deref().or(self.bank.as_deref())
         } else {
             self.bank.as_deref()
         }
     }
 
     fn active_session_bank_arc(&self) -> Option<Arc<QuestionBank>> {
-        if self
-            .session
-            .as_ref()
-            .is_some_and(|s| s.mode.is_mock_exam())
-        {
+        if self.session.as_ref().is_some_and(|s| s.mode.is_mock_exam()) {
             self.workspace_exam_pool
                 .as_ref()
                 .or(self.bank.as_ref())
@@ -435,11 +427,7 @@ impl PracticeView {
     }
 
     pub(crate) fn sync_exam_draft_limits(&mut self) {
-        let Some(bank) = self
-            .workspace_exam_pool
-            .as_deref()
-            .or(self.bank.as_deref())
-        else {
+        let Some(bank) = self.workspace_exam_pool.as_deref().or(self.bank.as_deref()) else {
             return;
         };
         let (s, m, j) = self.available_exam_counts(bank);
@@ -527,10 +515,7 @@ impl PracticeView {
         if !q.question_type.is_objective() {
             return;
         }
-        let is_exam = self
-            .session
-            .as_ref()
-            .is_some_and(|s| s.mode.is_mock_exam());
+        let is_exam = self.session.as_ref().is_some_and(|s| s.mode.is_mock_exam());
         let changed = self
             .session
             .as_mut()
@@ -621,10 +606,7 @@ impl PracticeView {
         else {
             return;
         };
-        let result = self
-            .session
-            .as_mut()
-            .and_then(|s| s.finish_exam(&bank));
+        let result = self.session.as_mut().and_then(|s| s.finish_exam(&bank));
         if let Some(mut res) = result {
             for rec in &mut res.records {
                 if let Some((bid, orig_qid)) = self.workspace_exam_origins.get(&rec.question_id) {
@@ -701,14 +683,8 @@ impl PracticeView {
         let Some(q) = self.current_question() else {
             return;
         };
-        let is_exam = self
-            .session
-            .as_ref()
-            .is_some_and(|s| s.mode.is_mock_exam());
-        let is_submitted = self
-            .session
-            .as_ref()
-            .is_some_and(|s| s.is_submitted(&q.id));
+        let is_exam = self.session.as_ref().is_some_and(|s| s.mode.is_mock_exam());
+        let is_submitted = self.session.as_ref().is_some_and(|s| s.is_submitted(&q.id));
 
         if !is_exam && !is_submitted && q.question_type == QuestionType::ShortAnswer {
             if !self.revealed_short_answers.contains(&q.id) {
@@ -837,7 +813,11 @@ impl PracticeView {
                                 .label("回到顺序刷题")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     let resume = this.progress.last_question_id.clone();
-                                    this.start_mode(PracticeMode::Sequential, resume.as_deref(), cx);
+                                    this.start_mode(
+                                        PracticeMode::Sequential,
+                                        resume.as_deref(),
+                                        cx,
+                                    );
                                 })),
                         )
                         .child(
@@ -1075,7 +1055,8 @@ impl PracticeView {
                             m = m.separator();
                             for ch in &chapters {
                                 let ch_name = ch.name.clone();
-                                let is_cur = active_ch_for_menu.as_deref() == Some(ch_name.as_str());
+                                let is_cur =
+                                    active_ch_for_menu.as_deref() == Some(ch_name.as_str());
                                 let p_ch = practice_for_ch.clone();
                                 m = m.item(
                                     PopupMenuItem::new(format!("{} ({})", ch.name, ch.count))
@@ -1325,15 +1306,12 @@ impl PracticeView {
 
         if is_flagged {
             meta_row = meta_row.child(
-                Tag::warning()
-                    .outline()
-                    .rounded_full()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .child(Icon::new(LucideIcon::Flag).xsmall())
-                            .child("待复查"),
-                    ),
+                Tag::warning().outline().rounded_full().child(
+                    h_flex()
+                        .gap_1()
+                        .child(Icon::new(LucideIcon::Flag).xsmall())
+                        .child("待复查"),
+                ),
             );
         }
 
@@ -1521,7 +1499,9 @@ impl PracticeView {
                             div()
                                 .text_sm()
                                 .text_color(cx.theme().muted_foreground)
-                                .child("多选题：勾选全部符合题意的选项后点击「提交答案」或按 Enter"),
+                                .child(
+                                    "多选题：勾选全部符合题意的选项后点击「提交答案」或按 Enter",
+                                ),
                         )
                     })
                     .child(options_col)
@@ -1694,8 +1674,7 @@ impl PracticeView {
         };
 
         // Explanation callout (with clickable CitationChips and FSRS memory feedback strip)
-        let show_explanation =
-            is_submitted && (self.show_explanation_immediately || exam_finished);
+        let show_explanation = is_submitted && (self.show_explanation_immediately || exam_finished);
         let explanation_block = if show_explanation {
             let verdict_correct = is_correct_opt.unwrap_or(false);
             let mut tags_row = h_flex().gap_2().flex_wrap();
@@ -1733,13 +1712,15 @@ impl PracticeView {
 
             let fsrs_strip = if !is_exam && is_submitted {
                 let now = Utc::now();
-                let active_rating = self.fsrs_rated_map.get(&qid).copied().or(Some(
-                    if verdict_correct {
-                        FsrsRating::Good
-                    } else {
-                        FsrsRating::Again
-                    },
-                ));
+                let active_rating =
+                    self.fsrs_rated_map
+                        .get(&qid)
+                        .copied()
+                        .or(Some(if verdict_correct {
+                            FsrsRating::Good
+                        } else {
+                            FsrsRating::Again
+                        }));
                 let ratings = [
                     (FsrsRating::Again, "again"),
                     (FsrsRating::Hard, "hard"),
@@ -1821,22 +1802,26 @@ impl PracticeView {
                                             h_flex()
                                                 .gap_1()
                                                 .child(Icon::new(LucideIcon::CircleCheck).xsmall())
-                                                .child(if question.question_type.is_self_graded() {
-                                                    "已记住"
-                                                } else {
-                                                    "回答正确"
-                                                }),
+                                                .child(
+                                                    if question.question_type.is_self_graded() {
+                                                        "已记住"
+                                                    } else {
+                                                        "回答正确"
+                                                    },
+                                                ),
                                         )
                                     } else {
                                         Tag::danger().rounded_full().child(
                                             h_flex()
                                                 .gap_1()
                                                 .child(Icon::new(LucideIcon::CircleX).xsmall())
-                                                .child(if question.question_type.is_self_graded() {
-                                                    "需巩固"
-                                                } else {
-                                                    "回答错误"
-                                                }),
+                                                .child(
+                                                    if question.question_type.is_self_graded() {
+                                                        "需巩固"
+                                                    } else {
+                                                        "回答错误"
+                                                    },
+                                                ),
                                         )
                                     })
                                     .child(
@@ -1943,82 +1928,78 @@ impl PracticeView {
             .w_full()
             .overflow_y_scrollbar()
             .child(
-                v_flex()
-                    .w_full()
-                    .items_center()
-                    .px_8()
-                    .py_7()
-                    .child(
-                        v_flex()
-                            .id(SharedString::from(format!("question-canvas-{}", question.id)))
-                            .w_full()
-                            .max_w(rems(46.0))
-                            .gap_4()
-                            .context_menu(move |menu, _, _| {
-                                let stem = stem_for_copy.clone();
-                                let qid_fav = qid_for_ctx.clone();
-                                let p_fav = practice_for_ctx.clone();
-                                let p_ai = practice_for_ctx.clone();
-                                let p_var = practice_for_ctx.clone();
-                                menu.item(
-                                    PopupMenuItem::new("复制题干")
-                                        .icon(LucideIcon::Copy)
-                                        .on_click(move |_, _, cx| {
-                                            cx.write_to_clipboard(ClipboardItem::new_string(
-                                                stem.clone(),
-                                            ));
-                                        }),
-                                )
-                                .item(
-                                    PopupMenuItem::new(fav_ctx_label)
-                                        .icon(LucideIcon::Star)
-                                        .on_click(move |_, _, cx| {
-                                            p_fav.update(cx, |_, cx| {
-                                                cx.emit(PracticeEvent::ToggleFavorite(
-                                                    qid_fav.clone(),
-                                                ));
-                                            });
-                                        }),
-                                )
-                                .separator()
-                                .item(
-                                    PopupMenuItem::new("向 AI 追问")
-                                        .icon(LucideIcon::Sparkles)
-                                        .on_click(move |_, _, cx| {
-                                            p_ai.update(cx, |this, cx| {
-                                                if let Some(snap) = this.current_snapshot() {
-                                                    cx.emit(PracticeEvent::AskAi(snap));
-                                                }
-                                            });
-                                        }),
-                                )
-                                .item(
-                                    PopupMenuItem::new("基于此题出变式题")
-                                        .icon(CheckpointIcon::QuizSpark)
-                                        .on_click(move |_, _, cx| {
-                                            p_var.update(cx, |this, cx| {
-                                                if let Some(snap) = this.current_snapshot() {
-                                                    cx.emit(PracticeEvent::AskAiVariant(snap));
-                                                }
-                                            });
-                                        }),
-                                )
-                            })
-                            .child(meta_row)
-                            .child(
-                                div()
-                                    .id(SharedString::from(format!("stem-{}", question.id)))
-                                    .role(Role::Heading)
-                                    .aria_level(1)
-                                    .text_2xl()
-                                    .font_semibold()
-                                    .line_height(rems(2.25))
-                                    .text_color(cx.theme().foreground)
-                                    .child(question.stem.clone()),
+                v_flex().w_full().items_center().px_8().py_7().child(
+                    v_flex()
+                        .id(SharedString::from(format!(
+                            "question-canvas-{}",
+                            question.id
+                        )))
+                        .w_full()
+                        .max_w(rems(46.0))
+                        .gap_4()
+                        .context_menu(move |menu, _, _| {
+                            let stem = stem_for_copy.clone();
+                            let qid_fav = qid_for_ctx.clone();
+                            let p_fav = practice_for_ctx.clone();
+                            let p_ai = practice_for_ctx.clone();
+                            let p_var = practice_for_ctx.clone();
+                            menu.item(
+                                PopupMenuItem::new("复制题干")
+                                    .icon(LucideIcon::Copy)
+                                    .on_click(move |_, _, cx| {
+                                        cx.write_to_clipboard(ClipboardItem::new_string(
+                                            stem.clone(),
+                                        ));
+                                    }),
                             )
-                            .child(interaction_block)
-                            .when_some(explanation_block, |this, block| this.child(block)),
-                    ),
+                            .item(
+                                PopupMenuItem::new(fav_ctx_label)
+                                    .icon(LucideIcon::Star)
+                                    .on_click(move |_, _, cx| {
+                                        p_fav.update(cx, |_, cx| {
+                                            cx.emit(PracticeEvent::ToggleFavorite(qid_fav.clone()));
+                                        });
+                                    }),
+                            )
+                            .separator()
+                            .item(
+                                PopupMenuItem::new("向 AI 追问")
+                                    .icon(LucideIcon::Sparkles)
+                                    .on_click(move |_, _, cx| {
+                                        p_ai.update(cx, |this, cx| {
+                                            if let Some(snap) = this.current_snapshot() {
+                                                cx.emit(PracticeEvent::AskAi(snap));
+                                            }
+                                        });
+                                    }),
+                            )
+                            .item(
+                                PopupMenuItem::new("基于此题出变式题")
+                                    .icon(CheckpointIcon::QuizSpark)
+                                    .on_click(move |_, _, cx| {
+                                        p_var.update(cx, |this, cx| {
+                                            if let Some(snap) = this.current_snapshot() {
+                                                cx.emit(PracticeEvent::AskAiVariant(snap));
+                                            }
+                                        });
+                                    }),
+                            )
+                        })
+                        .child(meta_row)
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("stem-{}", question.id)))
+                                .role(Role::Heading)
+                                .aria_level(1)
+                                .text_2xl()
+                                .font_semibold()
+                                .line_height(rems(2.25))
+                                .text_color(cx.theme().foreground)
+                                .child(question.stem.clone()),
+                        )
+                        .child(interaction_block)
+                        .when_some(explanation_block, |this, block| this.child(block)),
+                ),
             );
 
         // Minimal, accessible bottom navigation footer with Kbd keycaps

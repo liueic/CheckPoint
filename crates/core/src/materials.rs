@@ -880,7 +880,9 @@ pub fn split_semantic_chunks(
                 };
                 emitted_texts.push(finalized);
                 current_has_atomic = false;
-                if !overlap.is_empty() && overlap.chars().count() + 2 + unit_len <= SOFT_MAX_CHUNK_CHARS {
+                if !overlap.is_empty()
+                    && overlap.chars().count() + 2 + unit_len <= SOFT_MAX_CHUNK_CHARS
+                {
                     current = overlap;
                 }
             }

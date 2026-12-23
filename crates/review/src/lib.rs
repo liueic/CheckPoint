@@ -291,18 +291,18 @@ impl ReviewView {
         let tab = self.tab;
         let now = Utc::now();
         let total_in_bucket = match tab {
-            ReviewTab::DueToday => self
-                .stats
-                .as_deref()
-                .map_or_else(|| self.progress.due_question_ids(now).len(), |s| s.due_today_count),
-            ReviewTab::WrongBook => self
-                .stats
-                .as_deref()
-                .map_or_else(|| self.progress.wrong_question_ids().len(), |s| s.wrong_book_count),
-            ReviewTab::Favorites => self
-                .stats
-                .as_deref()
-                .map_or_else(|| self.progress.favorite_question_ids().len(), |s| s.favorite_count),
+            ReviewTab::DueToday => self.stats.as_deref().map_or_else(
+                || self.progress.due_question_ids(now).len(),
+                |s| s.due_today_count,
+            ),
+            ReviewTab::WrongBook => self.stats.as_deref().map_or_else(
+                || self.progress.wrong_question_ids().len(),
+                |s| s.wrong_book_count,
+            ),
+            ReviewTab::Favorites => self.stats.as_deref().map_or_else(
+                || self.progress.favorite_question_ids().len(),
+                |s| s.favorite_count,
+            ),
             ReviewTab::Stats => 0,
         };
 
@@ -380,16 +380,12 @@ impl ReviewView {
                                 "开始错题重练",
                                 CheckpointIcon::PracticeBook,
                             ),
-                            ReviewTab::Favorites => (
-                                "practice-fav-all",
-                                "刷收藏题",
-                                CheckpointIcon::PracticeBook,
-                            ),
-                            ReviewTab::Stats => (
-                                "retry-wrong-all",
-                                "开始复习",
-                                CheckpointIcon::PracticeBook,
-                            ),
+                            ReviewTab::Favorites => {
+                                ("practice-fav-all", "刷收藏题", CheckpointIcon::PracticeBook)
+                            }
+                            ReviewTab::Stats => {
+                                ("retry-wrong-all", "开始复习", CheckpointIcon::PracticeBook)
+                            }
                         };
                         this.child(
                             Button::new(btn_id)
@@ -457,20 +453,14 @@ impl ReviewView {
             );
         }
 
-        let top_section = v_flex()
-            .w_full()
-            .items_center()
-            .px_8()
-            .pt_6()
-            .pb_4()
-            .child(
-                v_flex()
-                    .w_full()
-                    .max_w(rems(50.0))
-                    .gap_4()
-                    .child(header)
-                    .when(total_in_bucket > 0, |this| this.child(type_bar)),
-            );
+        let top_section = v_flex().w_full().items_center().px_8().pt_6().pb_4().child(
+            v_flex()
+                .w_full()
+                .max_w(rems(50.0))
+                .gap_4()
+                .child(header)
+                .when(total_in_bucket > 0, |this| this.child(type_bar)),
+        );
 
         if self.filtered_ids.is_empty() {
             let (empty_title, empty_subtitle) = if total_in_bucket == 0 {
@@ -876,127 +866,146 @@ impl ReviewView {
             .w_full()
             .overflow_y_scrollbar()
             .child(
-                v_flex()
-                    .w_full()
-                    .items_center()
-                    .px_8()
-                    .py_7()
-                    .child(
-                        v_flex()
-                            .w_full()
-                            .max_w(rems(50.0))
-                            .gap_7()
-                            .child(
-                                v_flex()
-                                    .gap_1()
-                                    .child(
-                                        div()
-                                            .text_2xl()
-                                            .font_semibold()
-                                            .text_color(cx.theme().foreground)
-                                            .child(format!("{} · 学习统计", bank.meta.name)),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_sm()
-                                            .text_color(cx.theme().muted_foreground)
-                                            .child("点击下方任意章节可直接进入章节专项刷题。"),
+                v_flex().w_full().items_center().px_8().py_7().child(
+                    v_flex()
+                        .w_full()
+                        .max_w(rems(50.0))
+                        .gap_7()
+                        .child(
+                            v_flex()
+                                .gap_1()
+                                .child(
+                                    div()
+                                        .text_2xl()
+                                        .font_semibold()
+                                        .text_color(cx.theme().foreground)
+                                        .child(format!("{} · 学习统计", bank.meta.name)),
+                                )
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .text_color(cx.theme().muted_foreground)
+                                        .child("点击下方任意章节可直接进入章节专项刷题。"),
+                                ),
+                        )
+                        // Calm hairline KPI band including FSRS due & mastered counts
+                        .child(
+                            h_flex()
+                                .w_full()
+                                .flex_wrap()
+                                .gap_6()
+                                .py_5()
+                                .border_t_1()
+                                .border_b_1()
+                                .border_color(cx.theme().border)
+                                .child(kpi_cell(
+                                    "刷题进度",
+                                    format!(
+                                        "{} / {}",
+                                        stats.attempted_questions, stats.total_questions
                                     ),
-                            )
-                            // Calm hairline KPI band including FSRS due & mastered counts
-                            .child(
-                                h_flex()
-                                    .w_full()
-                                    .flex_wrap()
-                                    .gap_6()
-                                    .py_5()
-                                    .border_t_1()
-                                    .border_b_1()
-                                    .border_color(cx.theme().border)
-                                    .child(kpi_cell(
-                                        "刷题进度",
+                                    format!("覆盖率 {cov_pct}%"),
+                                    cx,
+                                ))
+                                .child(kpi_cell(
+                                    "综合正确率",
+                                    if stats.total_attempts == 0 {
+                                        "—".to_string()
+                                    } else {
+                                        format!("{acc_pct}%")
+                                    },
+                                    format!("累计作答 {} 次", stats.total_attempts),
+                                    cx,
+                                ))
+                                .child(kpi_cell(
+                                    "FSRS 间隔复习",
+                                    format!("{} 题待复", stats.due_today_count),
+                                    format!("长期掌握 {} 题", stats.fsrs_mastered_count),
+                                    cx,
+                                ))
+                                .child(kpi_cell(
+                                    "错题 / 收藏",
+                                    format!(
+                                        "{} / {}",
+                                        stats.wrong_book_count, stats.favorite_count
+                                    ),
+                                    format!("常规已掌握 {} 题", stats.mastered_questions),
+                                    cx,
+                                ))
+                                .child(kpi_cell(
+                                    "模拟考试",
+                                    format!("{} 场", stats.exam_count),
+                                    if stats.exam_count == 0 {
+                                        "尚未参加模拟考".to_string()
+                                    } else {
                                         format!(
-                                            "{} / {}",
-                                            stats.attempted_questions, stats.total_questions
+                                            "最高 {:.0}% · 均值 {:.0}%",
+                                            stats.best_exam_rate * 100.0,
+                                            stats.avg_exam_rate * 100.0
+                                        )
+                                    },
+                                    cx,
+                                )),
+                        )
+                        .child(
+                            v_flex()
+                                .w_full()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .font_semibold()
+                                        .text_color(cx.theme().foreground)
+                                        .child("题型掌握情况"),
+                                )
+                                .child(type_cols),
+                        )
+                        .child(
+                            v_flex()
+                                .w_full()
+                                .gap_3()
+                                .child(
+                                    h_flex()
+                                        .justify_between()
+                                        .items_center()
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .font_semibold()
+                                                .text_color(cx.theme().foreground)
+                                                .child("未来 7 天 FSRS 复习量预报"),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(cx.theme().muted_foreground)
+                                                .child(if has_forecast_items {
+                                                    "「今天」包含已逾期与今日到期卡片"
+                                                } else {
+                                                    "开始刷题后自动生成遗忘曲线排期"
+                                                }),
                                         ),
-                                        format!("覆盖率 {cov_pct}%"),
-                                        cx,
-                                    ))
-                                    .child(kpi_cell(
-                                        "综合正确率",
-                                        if stats.total_attempts == 0 {
-                                            "—".to_string()
-                                        } else {
-                                            format!("{acc_pct}%")
-                                        },
-                                        format!("累计作答 {} 次", stats.total_attempts),
-                                        cx,
-                                    ))
-                                    .child(kpi_cell(
-                                        "FSRS 间隔复习",
-                                        format!("{} 题待复", stats.due_today_count),
-                                        format!("长期掌握 {} 题", stats.fsrs_mastered_count),
-                                        cx,
-                                    ))
-                                    .child(kpi_cell(
-                                        "错题 / 收藏",
-                                        format!("{} / {}", stats.wrong_book_count, stats.favorite_count),
-                                        format!("常规已掌握 {} 题", stats.mastered_questions),
-                                        cx,
-                                    ))
-                                    .child(kpi_cell(
-                                        "模拟考试",
-                                        format!("{} 场", stats.exam_count),
-                                        if stats.exam_count == 0 {
-                                            "尚未参加模拟考".to_string()
-                                        } else {
-                                            format!(
-                                                "最高 {:.0}% · 均值 {:.0}%",
-                                                stats.best_exam_rate * 100.0,
-                                                stats.avg_exam_rate * 100.0
-                                            )
-                                        },
-                                        cx,
-                                    )),
-                            )
-                            .child(
-                                v_flex()
-                                    .w_full()
-                                    .gap_2()
-                                    .child(
-                                        div()
-                                            .text_sm()
-                                            .font_semibold()
-                                            .text_color(cx.theme().foreground)
-                                            .child("题型掌握情况"),
-                                    )
-                                    .child(type_cols),
-                            )
-                            .child(
+                                )
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .p_5()
+                                        .rounded(cx.theme().radius_tokens().lg)
+                                        .bg(cx.theme().muted.opacity(0.5))
+                                        .child(forecast_bars),
+                                ),
+                        )
+                        .when(!stats.recent_daily.is_empty(), |this| {
+                            this.child(
                                 v_flex()
                                     .w_full()
                                     .gap_3()
                                     .child(
-                                        h_flex()
-                                            .justify_between()
-                                            .items_center()
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_semibold()
-                                                    .text_color(cx.theme().foreground)
-                                                    .child("未来 7 天 FSRS 复习量预报"),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .text_color(cx.theme().muted_foreground)
-                                                    .child(if has_forecast_items {
-                                                        "「今天」包含已逾期与今日到期卡片"
-                                                    } else {
-                                                        "开始刷题后自动生成遗忘曲线排期"
-                                                    }),
-                                            ),
+                                        div()
+                                            .text_sm()
+                                            .font_semibold()
+                                            .text_color(cx.theme().foreground)
+                                            .child("近期每日刷题量"),
                                     )
                                     .child(
                                         div()
@@ -1004,47 +1013,12 @@ impl ReviewView {
                                             .p_5()
                                             .rounded(cx.theme().radius_tokens().lg)
                                             .bg(cx.theme().muted.opacity(0.5))
-                                            .child(forecast_bars),
+                                            .child(daily_bars),
                                     ),
                             )
-                            .when(!stats.recent_daily.is_empty(), |this| {
-                                this.child(
-                                    v_flex()
-                                        .w_full()
-                                        .gap_3()
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .font_semibold()
-                                                .text_color(cx.theme().foreground)
-                                                .child("近期每日刷题量"),
-                                        )
-                                        .child(
-                                            div()
-                                                .w_full()
-                                                .p_5()
-                                                .rounded(cx.theme().radius_tokens().lg)
-                                                .bg(cx.theme().muted.opacity(0.5))
-                                                .child(daily_bars),
-                                        ),
-                                )
-                            })
-                            .when(!stats.weak_topics.is_empty(), |this| {
-                                this.child(
-                                    v_flex()
-                                        .w_full()
-                                        .gap_2()
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .font_semibold()
-                                                .text_color(cx.theme().foreground)
-                                                .child("薄弱考点 Top 10"),
-                                        )
-                                        .child(weak_rows),
-                                )
-                            })
-                            .child(
+                        })
+                        .when(!stats.weak_topics.is_empty(), |this| {
+                            this.child(
                                 v_flex()
                                     .w_full()
                                     .gap_2()
@@ -1053,11 +1027,25 @@ impl ReviewView {
                                             .text_sm()
                                             .font_semibold()
                                             .text_color(cx.theme().foreground)
-                                            .child("各章节进度与正确率"),
+                                            .child("薄弱考点 Top 10"),
                                     )
-                                    .child(chapter_rows),
-                            ),
-                    ),
+                                    .child(weak_rows),
+                            )
+                        })
+                        .child(
+                            v_flex()
+                                .w_full()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .font_semibold()
+                                        .text_color(cx.theme().foreground)
+                                        .child("各章节进度与正确率"),
+                                )
+                                .child(chapter_rows),
+                        ),
+                ),
             )
             .into_any_element()
     }
@@ -1215,7 +1203,11 @@ fn render_virtual_review_row(
                             "{}，{}，点击{}",
                             q.id,
                             q.stem,
-                            if expanded { "收起解析" } else { "展开解析" }
+                            if expanded {
+                                "收起解析"
+                            } else {
+                                "展开解析"
+                            }
                         )))
                         .aria_expanded(expanded)
                         .rounded_tier(RoundedTier::Medium)
@@ -1391,11 +1383,7 @@ fn render_virtual_review_row(
                                 cx.theme().muted_foreground
                             })
                             .when(is_ans, |s| s.font_semibold())
-                            .child(
-                                div()
-                                    .flex_shrink_0()
-                                    .child(if is_ans { "✓" } else { "·" }),
-                            )
+                            .child(div().flex_shrink_0().child(if is_ans { "✓" } else { "·" }))
                             .child(format!("{k}. {v}")),
                     );
                 }
@@ -1477,12 +1465,7 @@ fn render_virtual_review_row(
     v_flex().w_full().items_center().px_8().child(row_content)
 }
 
-fn kpi_cell(
-    label: &str,
-    value: String,
-    sub: String,
-    cx: &Context<ReviewView>,
-) -> impl IntoElement {
+fn kpi_cell(label: &str, value: String, sub: String, cx: &Context<ReviewView>) -> impl IntoElement {
     v_flex()
         .min_w(rems(8.5))
         .flex_1()

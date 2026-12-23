@@ -349,7 +349,10 @@ async fn command_palette_finds_and_jumps_to_question(cx: &mut TestAppContext) {
 
         // Confirming the highlighted match jumps PracticeView straight to T002
         let confirmed = palette.update(cx, |p, cx| p.confirm_selected(window, cx));
-        assert!(confirmed, "command palette should confirm the selected item");
+        assert!(
+            confirmed,
+            "command palette should confirm the selected item"
+        );
     })
     .unwrap();
     cx.run_until_parked();
@@ -474,7 +477,9 @@ async fn large_500_question_bank_renders_virtualized_practice_sheet_and_review(
     let bank_file = dir.path().join("big500.json");
     std::fs::write(&bank_file, big_json).expect("write 500 bank");
     let store = LocalStore::open_at(dir.path().join("store")).expect("open store");
-    let ws = store.create_workspace("大题库压力测试", "").expect("create ws");
+    let ws = store
+        .create_workspace("大题库压力测试", "")
+        .expect("create ws");
     let bank = store
         .import_bank_file_into_workspace(&ws.id, &bank_file, None)
         .expect("import 500 bank");

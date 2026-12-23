@@ -323,7 +323,12 @@ impl SettingsView {
             cx,
         );
         Self::sync_input_if_changed(&self.emb_model_input, &settings.embedding.model, window, cx);
-        Self::sync_input_if_changed(&self.web_key_input, &settings.web_search.api_key, window, cx);
+        Self::sync_input_if_changed(
+            &self.web_key_input,
+            &settings.web_search.api_key,
+            window,
+            cx,
+        );
         Self::sync_input_if_changed(
             &self.web_url_input,
             &settings.web_search.base_url,
@@ -414,7 +419,9 @@ impl SettingsView {
     }
 
     fn emit_settings_changed(&self, cx: &mut Context<Self>) {
-        cx.emit(SettingsEvent::SettingsChanged(Box::new(self.settings.clone())));
+        cx.emit(SettingsEvent::SettingsChanged(Box::new(
+            self.settings.clone(),
+        )));
         cx.notify();
     }
 
@@ -520,10 +527,14 @@ impl Render for SettingsView {
 
         let test_badge = match &self.test_state {
             ConnectionTestState::Idle => None,
-            ConnectionTestState::Testing => Some(Tag::secondary().rounded_full().child("正在测试…")),
-            ConnectionTestState::Success(msg) => {
-                Some(Tag::success().rounded_full().child(format!("连接成功：{msg}")))
+            ConnectionTestState::Testing => {
+                Some(Tag::secondary().rounded_full().child("正在测试…"))
             }
+            ConnectionTestState::Success(msg) => Some(
+                Tag::success()
+                    .rounded_full()
+                    .child(format!("连接成功：{msg}")),
+            ),
             ConnectionTestState::Failed(err) => {
                 Some(Tag::danger().rounded_full().child(err.clone()))
             }
@@ -531,10 +542,14 @@ impl Render for SettingsView {
 
         let emb_test_badge = match &self.emb_test_state {
             ConnectionTestState::Idle => None,
-            ConnectionTestState::Testing => Some(Tag::secondary().rounded_full().child("正在测试…")),
-            ConnectionTestState::Success(dim) => {
-                Some(Tag::success().rounded_full().child(format!("连接成功 · {dim}")))
+            ConnectionTestState::Testing => {
+                Some(Tag::secondary().rounded_full().child("正在测试…"))
             }
+            ConnectionTestState::Success(dim) => Some(
+                Tag::success()
+                    .rounded_full()
+                    .child(format!("连接成功 · {dim}")),
+            ),
             ConnectionTestState::Failed(err) => {
                 Some(Tag::danger().rounded_full().child(err.clone()))
             }

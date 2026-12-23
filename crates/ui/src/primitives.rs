@@ -6,8 +6,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement,
-    Pixels, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
+    Pixels, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled, TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
 };
 use std::rc::Rc;
 
@@ -372,7 +372,9 @@ impl RenderOnce for EmptyStateView {
                             .child(self.subtitle),
                     ),
             )
-            .when_some(self.action, |el, action| el.child(div().pt_1().child(action)))
+            .when_some(self.action, |el, action| {
+                el.child(div().pt_1().child(action))
+            })
     }
 }
 

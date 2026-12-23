@@ -108,19 +108,23 @@ impl SourcesView {
         let studio = StudioState::new(window, cx);
 
         let search_sub =
-            cx.subscribe_in(&search_input, window, |this, state, event, _, cx| match event {
-                InputEvent::Change => {
-                    this.search_query = state.read(cx).value().to_string();
-                    if this.search_query.trim().is_empty() {
-                        this.clear_search_results(cx);
+            cx.subscribe_in(
+                &search_input,
+                window,
+                |this, state, event, _, cx| match event {
+                    InputEvent::Change => {
+                        this.search_query = state.read(cx).value().to_string();
+                        if this.search_query.trim().is_empty() {
+                            this.clear_search_results(cx);
+                        }
+                        cx.notify();
                     }
-                    cx.notify();
-                }
-                InputEvent::PressEnter { .. } => {
-                    this.run_local_search(cx);
-                }
-                _ => {}
-            });
+                    InputEvent::PressEnter { .. } => {
+                        this.run_local_search(cx);
+                    }
+                    _ => {}
+                },
+            );
 
         let inspector_sub = cx.subscribe(&inspector, |this, _, event, cx| match event {
             SourceInspectorEvent::AskAi(target) => {
@@ -354,8 +358,7 @@ impl SourcesView {
                             }
                             let texts: Vec<String> =
                                 src.chunks.iter().map(|c| c.text.clone()).collect();
-                            let vectors =
-                                embed_texts(&emb_cfg, &ai_cfg, &texts, Some(&cancel))?;
+                            let vectors = embed_texts(&emb_cfg, &ai_cfg, &texts, Some(&cancel))?;
                             let pairs: Vec<(String, Vec<f32>)> = src
                                 .chunks
                                 .into_iter()
@@ -593,7 +596,10 @@ impl SourcesView {
         let all_enabled = total_count > 0 && enabled_count == total_count;
         let emb_configured = self.emb_config.is_configured(&self.ai_config);
         let indexed_count = self.embedded_source_ids.len();
-        let is_rebuilding = matches!(self.embedding_status, EmbeddingRebuildStatus::Running { .. });
+        let is_rebuilding = matches!(
+            self.embedding_status,
+            EmbeddingRebuildStatus::Running { .. }
+        );
 
         let header = v_flex()
             .w_full()
@@ -665,7 +671,11 @@ impl SourcesView {
                             Button::new("src-toggle-all")
                                 .ghost()
                                 .xsmall()
-                                .label(if all_enabled { "取消全选" } else { "全选" })
+                                .label(if all_enabled {
+                                    "取消全选"
+                                } else {
+                                    "全选"
+                                })
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.toggle_all_sources_enabled(cx);
                                 })),
@@ -836,15 +846,13 @@ impl SourcesView {
                                     .w_full()
                                     .items_start()
                                     .gap_2()
-                                    .child(
-                                        Icon::new(icon).size_4().mt(px(2.)).text_color(
-                                            if is_active {
-                                                tokens.cobalt_text
-                                            } else {
-                                                theme.muted_foreground
-                                            },
-                                        ),
-                                    )
+                                    .child(Icon::new(icon).size_4().mt(px(2.)).text_color(
+                                        if is_active {
+                                            tokens.cobalt_text
+                                        } else {
+                                            theme.muted_foreground
+                                        },
+                                    ))
                                     .child(
                                         v_flex()
                                             .flex_1()
@@ -1010,7 +1018,9 @@ impl SourcesView {
                 h_flex()
                     .items_center()
                     .gap_2()
-                    .when(self.search_loading, |row| row.child(Spinner::new().xsmall()))
+                    .when(self.search_loading, |row| {
+                        row.child(Spinner::new().xsmall())
+                    })
                     .child(
                         div()
                             .text_xs()

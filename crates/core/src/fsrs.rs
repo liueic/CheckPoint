@@ -104,8 +104,16 @@ fn short_term_stability(prev_s: f32, rating: FsrsRating) -> f32 {
 }
 
 fn next_recall_stability(d: f32, s: f32, r: f32, rating: FsrsRating) -> f32 {
-    let hard_penalty = if rating == FsrsRating::Hard { W[15] } else { 1.0 };
-    let easy_bonus = if rating == FsrsRating::Easy { W[16] } else { 1.0 };
+    let hard_penalty = if rating == FsrsRating::Hard {
+        W[15]
+    } else {
+        1.0
+    };
+    let easy_bonus = if rating == FsrsRating::Easy {
+        W[16]
+    } else {
+        1.0
+    };
     let factor = W[8].exp()
         * (11.0 - d)
         * s.powf(-W[9])
@@ -116,10 +124,7 @@ fn next_recall_stability(d: f32, s: f32, r: f32, rating: FsrsRating) -> f32 {
 }
 
 fn next_forget_stability(d: f32, s: f32, r: f32) -> f32 {
-    let next_s = W[11]
-        * d.powf(-W[12])
-        * ((s + 1.0).powf(W[13]) - 1.0)
-        * (W[14] * (1.0 - r)).exp();
+    let next_s = W[11] * d.powf(-W[12]) * ((s + 1.0).powf(W[13]) - 1.0) * (W[14] * (1.0 - r)).exp();
     next_s.min(s).max(0.01)
 }
 
@@ -193,9 +198,11 @@ pub fn schedule_card(
             (next_state, next_lapses, now + Duration::minutes(1))
         }
         FsrsRating::Hard => match prev.state {
-            CardState::New | CardState::Learning => {
-                (CardState::Learning, prev.lapses, now + Duration::minutes(10))
-            }
+            CardState::New | CardState::Learning => (
+                CardState::Learning,
+                prev.lapses,
+                now + Duration::minutes(10),
+            ),
             CardState::Relearning => (
                 CardState::Relearning,
                 prev.lapses,
